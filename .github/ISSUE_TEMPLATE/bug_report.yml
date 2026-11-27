@@ -1,0 +1,28 @@
+name: Bug report / Ошибка
+description: Something does not work / Что-то работает не так
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Tasker version / Версия
+      placeholder: "1.0.0 (tasker --version)"
+    validations: { required: true }
+  - type: input
+    id: os
+    attributes:
+      label: OS / Система
+      placeholder: "Windows 11 23H2 / Ubuntu 24.04 GNOME Wayland"
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened / Что произошло
+      description: Steps, expected and actual result / Шаги, ожидаемый и фактический результат
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: Log / Лог
+      description: "%APPDATA%\\Tasker\\logs or ~/.local/share/tasker/logs (panic.log after a crash)"
+      render: text

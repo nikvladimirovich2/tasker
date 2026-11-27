@@ -1,0 +1,10 @@
+name: Feature request / Предложение
+description: An idea for Tasker / Идея для Tasker
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What and why / Что и зачем
+      description: "Check docs/ROADMAP.md first / Сначала загляните в docs/ROADMAP.md"
+    validations: { required: true }

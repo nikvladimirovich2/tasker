@@ -27,12 +27,28 @@ jobs:
       - name: sr-Cyrl.ftl is generated from sr-Latn.ftl
         run: python3 tools/gen_sr_cyrl.py --check
 
+  notices:
+    name: third-party licenses
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { key: notices }
+      - run: cargo install cargo-about --locked
+      - run: cargo about generate --workspace about.hbs -o THIRD_PARTY_LICENSES.html
+      - run: ls -l THIRD_PARTY_LICENSES.html && grep -c "<li>" THIRD_PARTY_LICENSES.html
+      - uses: actions/upload-artifact@v4
+        with: { name: third-party-licenses, path: THIRD_PARTY_LICENSES.html }
+
   linux:
     name: linux (ubuntu-22.04)
     runs-on: ubuntu-22.04
-    needs: checks
+    needs: [checks, notices]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: third-party-licenses }
       - uses: dtolnay/rust-toolchain@stable
         with: { components: clippy }
       - uses: Swatinem/rust-cache@v2
@@ -88,7 +104,7 @@ jobs:
           cargo generate-rpm -p crates/app -o dist/
           # tar.gz
           T=dist/tasker-$VERSION-linux-x86_64; mkdir -p $T
-          cp target/release/tasker README.md LICENSE packaging/linux/tasker.desktop $T/
+          cp target/release/tasker README.md LICENSE THIRD_PARTY_LICENSES.html packaging/linux/tasker.desktop $T/
           cp -r packaging/icons/hicolor $T/icons
           tar -C dist -czf $T.tar.gz $(basename $T); rm -rf $T
           # AppImage
@@ -113,9 +129,11 @@ jobs:
   windows:
     name: windows
     runs-on: windows-latest
-    needs: checks
+    needs: [checks, notices]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: third-party-licenses }
       - uses: dtolnay/rust-toolchain@stable
         with: { components: clippy }
       - uses: Swatinem/rust-cache@v2
@@ -160,7 +178,7 @@ jobs:
         run: |
           $v = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages | Where-Object name -eq 'tasker' | Select-Object -ExpandProperty version
           New-Item -ItemType Directory -Force dist\Tasker-$v-portable | Out-Null
-          Copy-Item target\release\tasker.exe, README.md, LICENSE dist\Tasker-$v-portable\
+          Copy-Item target\release\tasker.exe, README.md, LICENSE, THIRD_PARTY_LICENSES.html dist\Tasker-$v-portable\
           Compress-Archive -Path dist\Tasker-$v-portable\* -DestinationPath dist\Tasker-$v-windows-x64-portable.zip
           Remove-Item -Recurse dist\Tasker-$v-portable
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=$v packaging\windows\tasker.iss

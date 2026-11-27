@@ -4,6 +4,10 @@
 
 First full release.
 
+### Changed
+- License: **GPL-3.0-or-later** (0.1.0 was MIT). Third-party licenses ship as `THIRD_PARTY_LICENSES.html` in every package; the Windows installer shows the license.
+- English README (Russian: `README.ru.md`), CONTRIBUTING, SECURITY, issue templates.
+
 ### Fixed
 - Pasting into text fields did not work: neither Ctrl+V nor the right mouse button (#1). The clipboard is now enabled, and every text field has a right-click menu: Cut / Copy / Paste / Select all. Pasting into one-line fields joins the lines into one.
 

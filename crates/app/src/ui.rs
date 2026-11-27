@@ -1391,7 +1391,7 @@ impl TaskerApp {
             ui.label(s);
         }
         ui.add_space(12.0);
-        ui.weak(format!("Tasker {} · {}", env!("CARGO_PKG_VERSION"), self.paths.db.display()));
+        ui.weak(format!("Tasker {} · GPL-3.0-or-later · {}", env!("CARGO_PKG_VERSION"), self.paths.db.display()));
 
         if p != self.prefs {
             self.apply_prefs(p);

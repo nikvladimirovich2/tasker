@@ -20,6 +20,7 @@ SolidCompression=yes
 SetupIconFile=..\icons\tasker.ico
 UninstallDisplayIcon={app}\tasker.exe
 WizardStyle=modern
+LicenseFile=..\..\LICENSE
 CloseApplications=force
 ShowLanguageDialog=auto
 
@@ -31,6 +32,7 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 Source: "..\..\target\release\tasker.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\THIRD_PARTY_LICENSES.html"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\Tasker"; Filename: "{app}\tasker.exe"; AppUserModelID: "Nikvladimirovic.Tasker"

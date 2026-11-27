@@ -1,83 +1,95 @@
 # Tasker
 
-Лёгкий локальный менеджер личных задач для **Windows 10/11** и **Linux** (Rust, egui).
-Работает офлайн: без аккаунтов, облака, телеметрии и сетевых запросов.
+**English** · [Русский](README.ru.md)
 
-Это **MVP** по ТЗ «личный менеджер задач для Windows и Linux (Rust)», 27.11.2026.
-Что сделано и что нет, по разделам ТЗ: [docs/STATUS.md](docs/STATUS.md).
-Решения, которые расходятся с ТЗ или уточняют его: [docs/DECISIONS.md](docs/DECISIONS.md).
+A small, local, offline task manager for **Windows 10/11** and **Linux**, written in Rust with [egui](https://github.com/emilk/egui).
+No accounts, no cloud, no telemetry, no network requests — your tasks live in one SQLite file on your computer.
 
-## Возможности
+![Tasker on Windows](docs/screenshots/windows-en.png)
 
-- Задачи: название, описание, статус (7 статусов), приоритет, срок, повтор. Задача без срока — «фоновая».
-- Списки: Сегодня (включая просроченные), Предстоящие, Фон, Отложено/пауза/ожидание, Завершённые. Поиск по названию и описанию.
-- Быстрое добавление: `Купить молоко !1 @завтра 18:30`, `@через 2ч`, `@31.12 10:00`, `@18:30`. Ключевые слова — на языке интерфейса (английские работают всегда).
-- Повторы (RRULE): ежедневно, по будням, по дням недели, ежемесячно (число или последний день), ежегодно, каждые N. «Выполнено» переносит срок на следующее вхождение, копий не создаётся.
-- Напоминания: за X минут до срока, в срок, повтор каждые N минут не больше M раз. Если приложение было закрыто или ПК спал, приходит одно сводное уведомление.
-- Кнопки «Выполнено / +15 мин / +1 час / Завтра»: в окне-напоминании поверх всех окон, а на Linux ещё и в самом уведомлении, если его поддерживает сервер уведомлений.
-- Трей, автозапуск (свёрнутым), один экземпляр, глобальная клавиша `Ctrl+Alt+N`.
-- Командная строка: `tasker --add "текст"`, `tasker --show`.
-- SQLite (WAL), ежедневный бэкап (хранятся последние 7), экспорт/импорт JSON, история изменений.
-- Языки: English, Русский, Srpski (латиница/ћирилица), 中文（简体）. Язык переключается без перезапуска.
+## Features
 
-## Где хранятся данные
+- **Tasks:** title, description, 7 statuses (to do, in progress, waiting, paused, postponed, done, cancelled), priority, due date, repeat rule. A task without a due date is a *background* task.
+- **Lists:** Today (including overdue), Upcoming, Background, On hold, Completed; search in titles and descriptions; overdue tasks are highlighted.
+- **Quick add** with a tiny syntax: `Buy milk !1 @tomorrow 18:30`, `@in 2h`, `@31.12 10:00`, `@18:30`. Date keywords follow the UI language (English ones always work).
+- **Repeating tasks** (RFC 5545 RRULE subset): daily, weekdays, chosen days of the week, monthly (day N or last day), yearly, every N days/weeks/months/years. "Done" moves the due date to the next occurrence — no copies; missed occurrences never pile up.
+- **Reminders:** an early reminder X minutes before, at the due time, then every N minutes at most M times. After sleep or when the app was closed you get **one** summary instead of a flood.
+- **Snooze buttons** "Done / +15 min / +1 hour / Tomorrow" in an always-on-top reminder window; on Linux also inside the desktop notification when the notification server supports actions.
+- **Background:** system tray, autostart (minimized), single instance, global hotkey `Ctrl+Alt+N`, command line `tasker --add "text"` and `tasker --show`.
+- **Data safety:** SQLite in WAL mode, daily backups (last 7 kept), JSON export/import, change history, recovery from a damaged database.
+- **Languages:** English, Русский, Srpski (latinica / ћирилица), 中文（简体）— switch without restart. Chinese uses a system font, so the download stays small.
+
+| | |
+|---|---|
+| ![Editor](docs/screenshots/windows-editor-sr.png) | ![Reminder](docs/screenshots/linux-reminder-ru.png) |
+| ![Chinese UI](docs/screenshots/linux-zh.png) | ![Settings](docs/screenshots/linux-settings-ru.png) |
+
+## Install
+
+Download a package from [Releases](../../releases):
+
+| System | Package |
+|---|---|
+| Windows 10/11 (x64) | `Tasker-<version>-setup.exe` (per-user, no admin rights) or `…-windows-x64-portable.zip` |
+| Debian / Ubuntu 22.04+ | `sudo apt install ./tasker_<version>_amd64.deb` |
+| Fedora / openSUSE | `sudo dnf install ./tasker-<version>-1.x86_64.rpm` |
+| Any Linux x86_64 | `Tasker-<version>-x86_64.AppImage` (make it executable) or `.tar.gz` |
+
+Uninstalling keeps your data. Chinese text on Linux needs a CJK font (e.g. `fonts-noto-cjk`).
+
+## Where data lives
 
 | | Windows | Linux |
 |---|---|---|
-| База | `%APPDATA%\Tasker\tasker.db` | `~/.local/share/tasker/tasker.db` |
-| Бэкапы | `%APPDATA%\Tasker\backups\` | `~/.local/share/tasker/backups/` |
-| Логи (7 дней) | `%APPDATA%\Tasker\logs\` | `~/.local/share/tasker/logs/` |
-| Экспорт JSON | папка «Документы» | `~/Documents` |
+| Database | `%APPDATA%\Tasker\tasker.db` | `~/.local/share/tasker/tasker.db` |
+| Backups | `%APPDATA%\Tasker\backups\` | `~/.local/share/tasker/backups/` |
+| Logs (7 days) | `%APPDATA%\Tasker\logs\` | `~/.local/share/tasker/logs/` |
+| JSON export | Documents | `~/Documents` |
 
-Настройки хранятся в той же базе, в таблице `settings`. Переменная `TASKER_DATA_DIR` переопределяет папку данных.
+Settings are stored in the same database. `TASKER_DATA_DIR` overrides the data folder.
 
-## Горячие клавиши в окне
+## Keyboard
 
-| Клавиши | Действие |
+| Keys | Action |
 |---|---|
-| `Ctrl+N` | Быстрое добавление |
-| `Ctrl+F` | Поиск |
-| `Ctrl+D` | Выполнено (выбранная задача) |
-| `Ctrl+1/2/3`, `Ctrl+0` | Приоритет высокий / средний / низкий / без приоритета |
-| `Delete` | Удалить (с подтверждением) |
-| `Esc` | Снять выделение |
-| Правый клик по полю ввода | Вырезать, копировать, вставить, выделить всё |
-| Правый клик по задаче | Статус, приоритет, продление, удаление |
+| `Ctrl+N` | Quick add |
+| `Ctrl+F` | Search |
+| `Ctrl+D` | Mark the selected task done |
+| `Ctrl+1/2/3`, `Ctrl+0` | Priority high / medium / low / none |
+| `Delete` | Delete (with confirmation) |
+| `Esc` | Clear selection |
+| Right click on a task | Status, priority, snooze, delete |
+| Right click in a text field | Cut, copy, paste, select all |
 
-## Установка
-
-Все пакеты собирает GitHub Actions (workflow `ci`) и выкладывает как артефакты. При теге `v*` они попадают в Release.
-
-- **Windows:** `Tasker-<версия>-setup.exe` ставит программу для текущего пользователя, без прав администратора, и создаёт ярлык в «Пуске» с AppUserModelID. Есть и portable-архив `…-portable.zip`.
-- **Debian/Ubuntu:** `sudo apt install ./tasker_<версия>_amd64.deb`.
-- **Fedora/openSUSE:** `sudo dnf install ./tasker-<версия>-1.x86_64.rpm`.
-- **Любой Linux:** `Tasker-<версия>-x86_64.AppImage` (сделать исполняемым и запустить) или `.tar.gz`.
-
-Удаление не трогает данные пользователя. Установщик Windows предупреждает об этом.
-
-## Сборка
+## Build from source
 
 ```sh
-# Linux: системные библиотеки
+# Linux build dependencies
 sudo apt install libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev
 cargo test --workspace
-cargo build --release          # target/release/tasker(.exe)
+cargo build --release          # -> target/release/tasker(.exe)
 ```
 
-Для Windows нужен Rust (MSVC) и Visual Studio Build Tools. `rusqlite` с фичей `bundled` собирает SQLite из исходников.
+Windows needs the MSVC Rust toolchain (Visual Studio Build Tools). SQLite is compiled from source (`rusqlite` with `bundled`).
 
-Структура:
+Layout:
 
-- `crates/core` — модель, SQLite-репозиторий, миграции, RRULE, расчёт уведомлений, парсер быстрого ввода. Нет зависимостей от GUI и ОС.
-- `crates/app` — GUI (eframe/egui), планировщик, трей, уведомления, автозапуск, горячие клавиши, IPC. Платформенный код лежит в `platform::{windows,linux}`.
-- `locales/*.ftl` — строки интерфейса (Fluent). `sr-Cyrl.ftl` генерируется из `sr-Latn.ftl`: `python tools/gen_sr_cyrl.py`.
-- `packaging/` — иконки, `.desktop`, скрипт Inno Setup, AppRun.
+- `crates/core` — domain model, SQLite repository and migrations, RRULE, notification schedule, quick-add parser. No GUI or OS dependencies; fully unit-tested.
+- `crates/app` — egui GUI, scheduler thread, tray, notifications, autostart, hotkey, IPC; OS-specific code in `platform::{windows,linux}`.
+- `locales/*.ftl` — UI strings ([Fluent](https://projectfluent.org/)). `sr-Cyrl.ftl` is generated from `sr-Latn.ftl` by `python tools/gen_sr_cyrl.py`.
+- `packaging/` — icons, `.desktop` file, Inno Setup script, AppImage `AppRun`.
+- `docs/` — design decisions (ADR), spec status, manual test checklist, roadmap (in Russian).
 
-Для разработчиков:
+Developer flags: `tasker --lang zh --screenshot out.png [--view settings|editor|reminder]` opens the window with demo tasks in an empty data folder, saves a screenshot and quits — CI uses it on both platforms.
 
-- `tasker --lang zh --screenshot out.png [--view settings]` — открыть окно с демо-задачами в пустой базе (`TASKER_DATA_DIR`), сохранить скриншот и выйти. CI делает такие скриншоты на обеих платформах.
-- `tasker --write-icons dir` — записать иконки.
+## Contributing
 
-## Лицензия
+Bug reports and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md).
 
-MIT
+## License
+
+Copyright © 2026 nikvladimirovic.
+
+Tasker is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version (`GPL-3.0-or-later`). It is distributed WITHOUT ANY WARRANTY.
+
+Licenses of the bundled third-party libraries are listed in `THIRD_PARTY_LICENSES.html`, shipped in every package and generated in CI with `cargo-about`.

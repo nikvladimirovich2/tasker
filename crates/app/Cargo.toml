@@ -56,12 +56,13 @@ assets = [
     ["../../packaging/icons/hicolor/128x128/apps/tasker.png", "usr/share/icons/hicolor/128x128/apps/", "644"],
     ["../../packaging/icons/hicolor/64x64/apps/tasker.png", "usr/share/icons/hicolor/64x64/apps/", "644"],
     ["../../packaging/icons/hicolor/32x32/apps/tasker.png", "usr/share/icons/hicolor/32x32/apps/", "644"],
+    ["../../THIRD_PARTY_LICENSES.html", "usr/share/doc/tasker/", "644"],
 ]
 
 [package.metadata.generate-rpm]
 name = "tasker"
 summary = "Local offline task manager with due-date notifications"
-license = "MIT"
+license = "GPL-3.0-or-later"
 assets = [
     { source = "target/release/tasker", dest = "/usr/bin/tasker", mode = "755" },
     { source = "../../packaging/linux/tasker.desktop", dest = "/usr/share/applications/tasker.desktop", mode = "644" },
@@ -70,6 +71,7 @@ assets = [
     { source = "../../packaging/icons/hicolor/64x64/apps/tasker.png", dest = "/usr/share/icons/hicolor/64x64/apps/tasker.png", mode = "644" },
     { source = "../../packaging/icons/hicolor/32x32/apps/tasker.png", dest = "/usr/share/icons/hicolor/32x32/apps/tasker.png", mode = "644" },
     { source = "../../LICENSE", dest = "/usr/share/licenses/tasker/LICENSE", mode = "644", doc = true },
+    { source = "../../THIRD_PARTY_LICENSES.html", dest = "/usr/share/doc/tasker/THIRD_PARTY_LICENSES.html", mode = "644", doc = true },
 ]
 
 # Loaded at runtime with dlopen (winit / glutin), so automatic dependency detection misses them.

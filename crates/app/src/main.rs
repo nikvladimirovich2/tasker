@@ -99,7 +99,7 @@ fn parse_args() -> Result<Args, String> {
                 })
             }
             "--version" | "-V" => {
-                println!("tasker {}", env!("CARGO_PKG_VERSION"));
+                println!("tasker {}\nCopyright (C) 2026 nikvladimirovic\nLicense GPL-3.0-or-later <https://www.gnu.org/licenses/gpl-3.0.html>\nThis is free software: you are free to change and redistribute it. There is NO WARRANTY.", env!("CARGO_PKG_VERSION"));
                 std::process::exit(0);
             }
             "--write-icons" => {
