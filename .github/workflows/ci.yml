@@ -35,7 +35,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { key: notices }
-      - run: cargo install cargo-about --locked
+      - run: cargo install cargo-about --locked --features cli
       - run: cargo about generate --workspace about.hbs -o THIRD_PARTY_LICENSES.html
       - run: ls -l THIRD_PARTY_LICENSES.html && grep -c "<li>" THIRD_PARTY_LICENSES.html
       - uses: actions/upload-artifact@v4
