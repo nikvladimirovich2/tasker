@@ -556,7 +556,7 @@ impl<Tz: TimeZone> Repo<Tz> {
     /// Returns the path of a newly written backup, if any.
     pub fn daily_backup(&self, dir: &Path, keep: usize) -> Result<Option<PathBuf>> {
         std::fs::create_dir_all(dir)?;
-        let today = to_local(self.now(), &self.tz).format("%Y%m%d").to_string();
+        let today = to_local(self.now(), &self.tz).naive_local().format("%Y%m%d").to_string();
         let name = format!("tasker-{today}.db");
         let target = dir.join(&name);
         let mut written = None;
