@@ -186,6 +186,12 @@ settings-week-monday = Понедељак
 settings-week-sunday = Недеља
 settings-no-tray = Системска трака није доступна: после затварања прозора Tasker ради у позадини; покрените Tasker поново да бисте видели прозор.
 
+## Text field menu
+edit-cut = Исеци
+edit-copy = Копирај
+edit-paste = Налепи
+edit-select-all = Изабери све
+
 ## Quick-add keywords (comma-separated, lower case; "-" = none)
 kw-today = данас, danas
 kw-tomorrow = сутра, sutra

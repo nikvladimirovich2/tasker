@@ -20,6 +20,7 @@ mod notify;
 mod paths;
 mod platform;
 mod scheduler;
+mod textmenu;
 mod ui;
 
 use chrono::Local;

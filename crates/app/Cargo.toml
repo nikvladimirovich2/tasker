@@ -13,7 +13,8 @@ tasker-core = { path = "../core" }
 chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "clipboard", "wayland", "x11"] }
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
 fluent-bundle = "0.16"
 unic-langid = "0.9"
 sys-locale = "0.3"
@@ -56,3 +57,28 @@ assets = [
     ["../../packaging/icons/hicolor/64x64/apps/tasker.png", "usr/share/icons/hicolor/64x64/apps/", "644"],
     ["../../packaging/icons/hicolor/32x32/apps/tasker.png", "usr/share/icons/hicolor/32x32/apps/", "644"],
 ]
+
+[package.metadata.generate-rpm]
+name = "tasker"
+summary = "Local offline task manager with due-date notifications"
+license = "MIT"
+assets = [
+    { source = "target/release/tasker", dest = "/usr/bin/tasker", mode = "755" },
+    { source = "../../packaging/linux/tasker.desktop", dest = "/usr/share/applications/tasker.desktop", mode = "644" },
+    { source = "../../packaging/icons/hicolor/256x256/apps/tasker.png", dest = "/usr/share/icons/hicolor/256x256/apps/tasker.png", mode = "644" },
+    { source = "../../packaging/icons/hicolor/128x128/apps/tasker.png", dest = "/usr/share/icons/hicolor/128x128/apps/tasker.png", mode = "644" },
+    { source = "../../packaging/icons/hicolor/64x64/apps/tasker.png", dest = "/usr/share/icons/hicolor/64x64/apps/tasker.png", mode = "644" },
+    { source = "../../packaging/icons/hicolor/32x32/apps/tasker.png", dest = "/usr/share/icons/hicolor/32x32/apps/tasker.png", mode = "644" },
+    { source = "../../LICENSE", dest = "/usr/share/licenses/tasker/LICENSE", mode = "644", doc = true },
+]
+
+# Loaded at runtime with dlopen (winit / glutin), so automatic dependency detection misses them.
+[package.metadata.generate-rpm.requires]
+libxkbcommon = "*"
+libxkbcommon-x11 = "*"
+libwayland-client = "*"
+libglvnd-glx = "*"
+libX11 = "*"
+libXcursor = "*"
+libXrandr = "*"
+libXi = "*"

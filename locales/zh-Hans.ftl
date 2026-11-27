@@ -158,6 +158,12 @@ settings-week-monday = 星期一
 settings-week-sunday = 星期日
 settings-no-tray = 此处没有系统托盘：关闭窗口后 Tasker 仍在后台运行；再次启动 Tasker 即可显示窗口。
 
+## Text field menu
+edit-cut = 剪切
+edit-copy = 复制
+edit-paste = 粘贴
+edit-select-all = 全选
+
 ## Quick-add keywords (comma-separated, lower case; "-" = none)
 kw-today = 今天
 kw-tomorrow = 明天

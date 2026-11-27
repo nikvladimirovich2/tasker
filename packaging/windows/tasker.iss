@@ -1,7 +1,7 @@
 ; Inno Setup script: per-user install (no admin), Start-menu shortcut with AppUserModelID so
 ; Windows toasts show "Tasker" as the sender. Built by CI: iscc /DAppVersion=x.y.z tasker.iss
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "1.0.0"
 #endif
 
 [Setup]

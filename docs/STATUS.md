@@ -39,7 +39,7 @@
 | 3.8 Множественное число ru/sr (Fluent) | ✅ | `plurals_follow_language_rules` |
 | 3.8 Китайский через системный шрифт, без встраивания | ✅ | скриншоты zh: Windows (Microsoft YaHei) и Linux (Noto CJK) без «квадратиков» |
 | 3.8 Формат даты по локали, первый день недели в настройках | ✅ | `fmt::tests::locale_patterns` |
-| 3.9 Linux: .deb, AppImage, .tar.gz, .desktop, иконки hicolor, XDG-пути | ✅ | собираются в CI |
+| 3.9 Linux: .deb, .rpm, AppImage, .tar.gz, .desktop, иконки hicolor, XDG-пути | ✅ | собираются в CI (.rpm добавлен в 1.0.0 по решению заказчика) |
 | 3.9 `tasker --add "текст"`, `tasker --show` | ✅🟡 | разбор и добавление: `cli_add_understands_every_language`; передача работающему экземпляру: тест IPC |
 | 3.9 Без трея (GNOME) процесс остаётся в фоне; «закрытие = выход» | 🟡 | настройка есть; на GNOME не проверялось |
 

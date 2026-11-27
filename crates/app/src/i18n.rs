@@ -185,7 +185,7 @@ mod tests {
     fn every_key_used_in_the_code_exists() {
         let en = keys_of(SOURCES[0].2);
         let mut src = String::new();
-        for f in ["src/ui.rs", "src/main.rs", "src/notify.rs", "src/platform/mod.rs"] {
+        for f in ["src/ui.rs", "src/main.rs", "src/notify.rs", "src/platform/mod.rs", "src/textmenu.rs"] {
             src += &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/").to_string() + f).unwrap_or_default();
         }
         let re_like = |s: &str| -> Vec<String> {

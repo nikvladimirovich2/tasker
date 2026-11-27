@@ -66,13 +66,26 @@ jobs:
             timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/tasker --lang ru --view $v --screenshot shots/linux-ru-$v.png || true
           done
           ls -l shots
-      - name: packages (.deb, .tar.gz, AppImage)
+      - name: idle memory / CPU (minimized, Xvfb, software GL)
+        continue-on-error: true
+        run: |
+          export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-idle TASKER_NO_AUTOSTART=1
+          xvfb-run -a -s "-screen 0 1280x800x24" sh -c '
+            ./target/release/tasker --minimized & P=$!
+            sleep 20; T1=$(awk "{print \$14+\$15}" /proc/$P/stat)
+            sleep 60; T2=$(awk "{print \$14+\$15}" /proc/$P/stat)
+            grep -E "VmRSS|RssAnon|RssFile" /proc/$P/status
+            echo "CPU ticks in 60 s idle: $((T2-T1)) (100 ticks = 1 s of CPU)"
+            kill $P' | tee shots/idle-linux.txt
+      - name: packages (.deb, .rpm, .tar.gz, AppImage)
         run: |
           set -e
           VERSION=$(cargo metadata --no-deps --format-version 1 | python3 -c "import json,sys;print([p['version'] for p in json.load(sys.stdin)['packages'] if p['name']=='tasker'][0])")
           mkdir -p dist
           cargo install cargo-deb --locked
           cargo deb -p tasker --no-build -o dist/
+          cargo install cargo-generate-rpm --locked
+          cargo generate-rpm -p crates/app -o dist/
           # tar.gz
           T=dist/tasker-$VERSION-linux-x86_64; mkdir -p $T
           cp target/release/tasker README.md LICENSE packaging/linux/tasker.desktop $T/
@@ -142,6 +155,18 @@ jobs:
             if (-not $p.WaitForExit(60000)) { $p.Kill(); Write-Host "timeout $lang" }
           }
           Get-ChildItem shots
+      - name: idle memory / CPU (minimized)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:TASKER_DATA_DIR = Join-Path $env:RUNNER_TEMP "idle"; $env:TASKER_INSTANCE = "-idle"; $env:TASKER_NO_AUTOSTART = "1"
+          $exe = if (Test-Path shotbin\opengl32.dll) { 'shotbin\tasker.exe' } else { 'target\release\tasker.exe' }
+          $p = Start-Process -FilePath $exe -ArgumentList '--minimized' -PassThru
+          Start-Sleep 20; $p.Refresh(); $c1 = $p.TotalProcessorTime.TotalMilliseconds
+          Start-Sleep 60; $p.Refresh(); $c2 = $p.TotalProcessorTime.TotalMilliseconds
+          $out = "WorkingSet MB: {0:N1}; Private MB: {1:N1}; CPU ms in 60 s idle: {2:N0}" -f ($p.WorkingSet64/1MB), ($p.PrivateMemorySize64/1MB), ($c2-$c1)
+          $out; New-Item -ItemType Directory -Force shots | Out-Null; $out | Out-File shots\idle-windows.txt
+          Stop-Process -Id $p.Id
       - name: portable zip + installer
         shell: pwsh
         run: |
@@ -171,5 +196,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: tasker-*, merge-multiple: true, path: dist }
       - run: ls -l dist
+      - uses: actions/checkout@v4
+        with: { path: src }
+      - name: release notes from CHANGELOG.md
+        run: |
+          V=${GITHUB_REF_NAME#v}
+          awk -v v="$V" '$0 ~ "^## \\[?"v {f=1; next} /^## / && f {exit} f' src/CHANGELOG.md > notes.md
+          cat notes.md
       - uses: softprops/action-gh-release@v2
-        with: { files: dist/*, generate_release_notes: true }
+        with: { files: dist/*, body_path: notes.md }

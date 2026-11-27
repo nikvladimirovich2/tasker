@@ -186,6 +186,12 @@ settings-week-monday = Понедельник
 settings-week-sunday = Воскресенье
 settings-no-tray = Системного трея нет: после закрытия окна Tasker продолжает работать в фоне; чтобы показать окно, запустите Tasker ещё раз.
 
+## Text field menu
+edit-cut = Вырезать
+edit-copy = Копировать
+edit-paste = Вставить
+edit-select-all = Выделить всё
+
 ## Quick-add keywords (comma-separated, lower case; "-" = none)
 kw-today = сегодня
 kw-tomorrow = завтра

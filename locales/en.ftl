@@ -179,6 +179,12 @@ settings-week-monday = Monday
 settings-week-sunday = Sunday
 settings-no-tray = No system tray here: a closed window keeps Tasker running in the background; start Tasker again to show it.
 
+## Text field menu
+edit-cut = Cut
+edit-copy = Copy
+edit-paste = Paste
+edit-select-all = Select all
+
 ## Quick-add keywords (comma-separated, lower case; "-" = none)
 kw-today = today
 kw-tomorrow = tomorrow, tmr

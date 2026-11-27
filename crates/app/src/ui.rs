@@ -333,6 +333,7 @@ pub struct TaskerApp {
     status_line: Option<String>,
     screenshot: Option<(PathBuf, Option<View>, u32)>,
     reminder_shot: bool,
+    menu: crate::textmenu::Labels,
 }
 
 impl TaskerApp {
@@ -385,6 +386,7 @@ impl TaskerApp {
             status_line: None,
             screenshot: boot.screenshot.map(|(p, v)| (p, v, 0)),
             reminder_shot: boot.reminder_shot,
+            menu: Default::default(),
         };
         if let Some((_, Some(v), _)) = &app.screenshot {
             app.view = *v;
@@ -423,7 +425,7 @@ impl TaskerApp {
         if repo.setting("autostart").ok().flatten().is_none() {
             self.prefs.save(repo); // first run: persist defaults (autostart on)
         }
-        if self.prefs.autostart && self.screenshot.is_none() {
+        if self.prefs.autostart && self.screenshot.is_none() && std::env::var_os("TASKER_NO_AUTOSTART").is_none() {
             if let Err(e) = platform::set_autostart(true) {
                 tracing::warn!("autostart: {e}");
             }
@@ -433,6 +435,7 @@ impl TaskerApp {
         }
         *self.cfg.lock().unwrap() = self.prefs.notify_config();
         self.i = I18n::new(self.prefs.lang());
+        self.menu = Self::menu_labels(&self.i);
         if self.sched.is_none() {
             match crate::scheduler::spawn(self.paths.db.clone(), self.cfg.clone(), self.hub.clone()) {
                 Ok(t) => self.sched = Some(t),
@@ -440,6 +443,15 @@ impl TaskerApp {
             }
         }
         self.reload();
+    }
+
+    fn menu_labels(i: &I18n) -> crate::textmenu::Labels {
+        crate::textmenu::Labels {
+            cut: i.t("edit-cut"),
+            copy: i.t("edit-copy"),
+            paste: i.t("edit-paste"),
+            select_all: i.t("edit-select-all"),
+        }
     }
 
     fn now(&self) -> Ts {
@@ -862,6 +874,7 @@ impl TaskerApp {
                 let r = ui.add(
                     egui::TextEdit::singleline(&mut self.quick).hint_text(self.i.t("quick-add-hint")).desired_width(w).char_limit(400),
                 );
+                crate::textmenu::attach(&r, &mut self.quick, &self.menu, false);
                 if self.focus_quick {
                     r.request_focus();
                     self.focus_quick = false;
@@ -871,6 +884,7 @@ impl TaskerApp {
                     r.request_focus();
                 }
                 let s = ui.add(egui::TextEdit::singleline(&mut self.search).hint_text(self.i.t("search-hint")).desired_width(search_w));
+                crate::textmenu::attach(&s, &mut self.search, &self.menu, false);
                 if self.focus_search {
                     s.request_focus();
                     self.focus_search = false;
@@ -1041,6 +1055,7 @@ impl TaskerApp {
         let i = &self.i;
         let fmt = self.fmt.clone();
         let first_sunday = self.prefs.first_sunday;
+        let menu = &self.menu;
         let Some(e) = self.edit.as_mut() else { return };
         ui.horizontal(|ui| {
             ui.strong(i.t("field-title"));
@@ -1050,9 +1065,11 @@ impl TaskerApp {
                 }
             });
         });
-        ui.add(egui::TextEdit::singleline(&mut e.title).desired_width(f32::INFINITY).char_limit(200));
+        let r = ui.add(egui::TextEdit::singleline(&mut e.title).desired_width(f32::INFINITY).char_limit(200));
+        crate::textmenu::attach(&r, &mut e.title, menu, false);
         ui.label(i.t("field-description"));
-        ui.add(egui::TextEdit::multiline(&mut e.desc).desired_width(f32::INFINITY).desired_rows(4));
+        let r = ui.add(egui::TextEdit::multiline(&mut e.desc).desired_width(f32::INFINITY).desired_rows(4));
+        crate::textmenu::attach(&r, &mut e.desc, menu, true);
         let dirty = e.title.trim() != task.title || e.desc != task.description.clone().unwrap_or_default();
         if ui.add_enabled(dirty, egui::Button::new(i.t("action-save"))).clicked() {
             ops.push(Op::TitleDesc(id, e.title.clone(), e.desc.clone()));
@@ -1087,6 +1104,7 @@ impl TaskerApp {
             ui.label(i.t("field-due"));
             ui.vertical(|ui| {
                 let r = ui.add(egui::TextEdit::singleline(&mut e.due).hint_text(i.t("field-due-hint")).desired_width(200.0));
+                crate::textmenu::attach(&r, &mut e.due, menu, false);
                 let enter = r.lost_focus() && ui.input(|inp| inp.key_pressed(Key::Enter));
                 ui.horizontal(|ui| {
                     if enter || ui.small_button(i.t("action-save")).clicked() {
@@ -1117,6 +1135,7 @@ impl TaskerApp {
                 ui.label(i.t("field-return"));
                 ui.vertical(|ui| {
                     let r = ui.add(egui::TextEdit::singleline(&mut e.defer).hint_text(i.t("field-due-hint")).desired_width(200.0));
+                    crate::textmenu::attach(&r, &mut e.defer, menu, false);
                     if r.lost_focus() && ui.input(|inp| inp.key_pressed(Key::Enter)) {
                         if e.defer.trim().is_empty() {
                             ops.push(Op::Defer(id, None));
@@ -1304,7 +1323,8 @@ impl TaskerApp {
             ui.vertical(|ui| {
                 if self.platform.hotkey_available() {
                     ui.horizontal(|ui| {
-                        ui.add(egui::TextEdit::singleline(&mut self.hotkey_text).desired_width(160.0));
+                        let r = ui.add(egui::TextEdit::singleline(&mut self.hotkey_text).desired_width(160.0));
+                        crate::textmenu::attach(&r, &mut self.hotkey_text, &self.menu, false);
                         if ui.button(i.t("action-save")).clicked() {
                             match self.platform.set_hotkey(&self.hotkey_text) {
                                 Ok(()) => {
@@ -1354,7 +1374,8 @@ impl TaskerApp {
         });
         ui.add_space(6.0);
         ui.label(self.i.t("settings-import-path"));
-        ui.add(egui::TextEdit::singleline(&mut self.import_path).desired_width(f32::INFINITY));
+        let r = ui.add(egui::TextEdit::singleline(&mut self.import_path).desired_width(f32::INFINITY));
+        crate::textmenu::attach(&r, &mut self.import_path, &self.menu, false);
         ui.checkbox(&mut self.import_ok, self.i.t("settings-import-confirm"));
         if ui.add_enabled(self.import_ok && !self.import_path.trim().is_empty(), egui::Button::new(self.i.t("settings-import"))).clicked() {
             msg = Some(self.import());
@@ -1390,6 +1411,7 @@ impl TaskerApp {
         }
         if old.lang() != self.prefs.lang() {
             self.i = I18n::new(self.prefs.lang());
+            self.menu = Self::menu_labels(&self.i);
             self.title.clear();
         }
         self.changed();
