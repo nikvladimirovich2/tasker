@@ -61,7 +61,7 @@ jobs:
           # memory + startup measurement (spec section 4: <50 MB RAM, window < 1 s)
           export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-measure
           timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" /usr/bin/time -v ./target/release/tasker --lang en --screenshot shots/measure.png 2>&1 | grep -E "first frame|Maximum resident" || true
-          for v in settings reminder upcoming; do
+          for v in settings reminder upcoming editor; do
             export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-shot-$v
             timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/tasker --lang ru --view $v --screenshot shots/linux-ru-$v.png || true
           done
@@ -133,11 +133,12 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force shots | Out-Null
           Get-ChildItem C:\Windows\Fonts\msyh* | Select-Object Name
-          foreach ($lang in 'en','ru','sr','zh') {
+          foreach ($lang in 'en','ru','sr','zh','editor') {
             $env:TASKER_DATA_DIR = Join-Path $env:RUNNER_TEMP "shot-$lang"
             $env:TASKER_INSTANCE = "-shot-$lang"
             $env:GALLIUM_DRIVER = 'llvmpipe'
-            $p = Start-Process -FilePath shotbin\tasker.exe -ArgumentList "--lang $lang --screenshot $PWD\shots\windows-$lang.png" -PassThru
+            $args = if ($lang -eq 'editor') { "--lang sr --view editor" } else { "--lang $lang" }
+            $p = Start-Process -FilePath shotbin\tasker.exe -ArgumentList "$args --screenshot $PWD\shots\windows-$lang.png" -PassThru
             if (-not $p.WaitForExit(60000)) { $p.Kill(); Write-Host "timeout $lang" }
           }
           Get-ChildItem shots

@@ -7,7 +7,7 @@
 //!   tasker --add "text"    add a task (quick-add syntax) to the running instance
 //!   tasker --show          show the running instance's window
 //!   tasker --version
-//! Developer flags: --screenshot <file.png> [--view today|upcoming|background|onhold|done|settings|reminder]
+//! Developer flags: --screenshot <file.png> [--view today|upcoming|background|onhold|done|settings|reminder|editor]
 //!   [--lang en|ru|sr|sr-cyrl|zh] [--demo], --write-icons <dir>
 
 mod fmt;
@@ -53,11 +53,21 @@ struct Args {
     lang: Option<String>,
     demo: bool,
     reminder_shot: bool,
+    select_first: bool,
 }
 
 fn parse_args() -> Result<Args, String> {
-    let mut a =
-        Args { minimized: false, add: None, show: false, screenshot: None, view: None, lang: None, demo: false, reminder_shot: false };
+    let mut a = Args {
+        minimized: false,
+        add: None,
+        show: false,
+        screenshot: None,
+        view: None,
+        lang: None,
+        demo: false,
+        reminder_shot: false,
+        select_first: false,
+    };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
@@ -71,6 +81,10 @@ fn parse_args() -> Result<Args, String> {
                 let v = it.next();
                 if v.as_deref() == Some("reminder") {
                     a.reminder_shot = true;
+                    continue;
+                }
+                if v.as_deref() == Some("editor") {
+                    a.select_first = true;
                     continue;
                 }
                 a.view = Some(match v.as_deref() {
@@ -261,6 +275,7 @@ fn main() {
         cli_add: args.add,
         screenshot: args.screenshot.map(|p| (p, args.view)),
         reminder_shot: args.reminder_shot,
+        select_first: args.select_first,
     };
     if let Err(e) = eframe::run_native("Tasker", options, Box::new(move |cc| Ok(Box::new(ui::TaskerApp::new(cc, boot))))) {
         tracing::error!("eframe: {e}");

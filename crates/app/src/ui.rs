@@ -294,6 +294,8 @@ pub struct Boot {
     pub screenshot: Option<(PathBuf, Option<View>)>,
     /// `--view reminder`: keep the reminder window for the screenshot.
     pub reminder_shot: bool,
+    /// `--view editor`: open the first task of "Today" in the editor.
+    pub select_first: bool,
 }
 
 pub struct TaskerApp {
@@ -388,6 +390,14 @@ impl TaskerApp {
             app.view = *v;
         }
         app.after_db_open();
+        if boot.select_first {
+            let now = app.now();
+            let mut today: Vec<&Task> = app.tasks.iter().filter(|t| view_of(t, now) == View::Today).collect();
+            sort_tasks(&mut today, View::Today, now);
+            if let Some(id) = today.first().map(|t| t.id) {
+                app.select(id);
+            }
+        }
         if let Some(text) = boot.cli_add {
             if let Some(repo) = app.repo.as_mut() {
                 if let Err(e) = crate::add_from_text(repo, &text) {
@@ -969,7 +979,7 @@ impl TaskerApp {
                             ui.label(RichText::new(label).color(if overdue { OVERDUE } else { ui.visuals().weak_text_color() }));
                         }
                         if t.rrule.is_some() {
-                            ui.weak("⟳");
+                            ui.weak("🔁");
                         }
                         if !matches!(t.status, Status::Todo) {
                             ui.weak(self.i.t(&status_key(t.status)));
