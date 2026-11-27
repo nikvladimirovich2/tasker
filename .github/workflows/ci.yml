@@ -155,34 +155,6 @@ jobs:
             if (-not $p.WaitForExit(60000)) { $p.Kill(); Write-Host "timeout $lang" }
           }
           Get-ChildItem shots
-      - name: idle memory / CPU (minimized)
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          $env:TASKER_DATA_DIR = Join-Path $env:RUNNER_TEMP "idle"; $env:TASKER_INSTANCE = "-idle"; $env:TASKER_NO_AUTOSTART = "1"
-          # diagnostics: minimized start with the system OpenGL (no Mesa) and visible start with Mesa
-          foreach ($case in @(@('shotbin\tasker.exe','','all',''), @('shotbin\tasker.exe','','notray','tray'), @('shotbin\tasker.exe','','nohotkey','hotkey'), @('shotbin\tasker.exe','','nosched','scheduler'), @('shotbin\tasker.exe','','none','tray,hotkey,scheduler'))) {
-            $env:TASKER_DATA_DIR = Join-Path $env:RUNNER_TEMP "diag-$($case[2])"; $env:TASKER_INSTANCE = "-diag-$($case[2])"; $env:TASKER_DISABLE = $case[3]
-            $q = if ($case[1]) { Start-Process -FilePath $case[0] -ArgumentList $case[1] -PassThru } else { Start-Process -FilePath $case[0] -PassThru }
-            Start-Sleep 15; $q.Refresh()
-            "case $($case[2]): exited=$($q.HasExited) code=$(if ($q.HasExited) { $q.ExitCode })"
-            Get-ChildItem (Join-Path $env:TASKER_DATA_DIR logs) -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 25 }
-            if (-not $q.HasExited) { Stop-Process -Id $q.Id }
-          }
-          $env:TASKER_DATA_DIR = Join-Path $env:RUNNER_TEMP "idle"; $env:TASKER_INSTANCE = "-idle"; $env:TASKER_DISABLE = ""
-          $exe = if (Test-Path shotbin\opengl32.dll) { 'shotbin\tasker.exe' } else { 'target\release\tasker.exe' }
-          $p = Start-Process -FilePath $exe -ArgumentList '--minimized' -PassThru
-          Start-Sleep 20; $p.Refresh()
-          if ($p.HasExited) {
-            "process exited early, exit code $($p.ExitCode)"
-            Get-ChildItem (Join-Path $env:TASKER_DATA_DIR logs) -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
-          }
-          $c1 = $p.TotalProcessorTime.TotalMilliseconds
-          Start-Sleep 60; $p.Refresh(); $c2 = $p.TotalProcessorTime.TotalMilliseconds
-          $out = "WorkingSet MB: {0:N1}; Private MB: {1:N1}; CPU ms in 60 s idle: {2:N0}" -f ($p.WorkingSet64/1MB), ($p.PrivateMemorySize64/1MB), ($c2-$c1)
-          $out; New-Item -ItemType Directory -Force shots | Out-Null; $out | Out-File shots\idle-windows.txt
-          Get-ChildItem (Join-Path $env:TASKER_DATA_DIR logs) -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 20 }
-          if (-not $p.HasExited) { Stop-Process -Id $p.Id }
       - name: portable zip + installer
         shell: pwsh
         run: |

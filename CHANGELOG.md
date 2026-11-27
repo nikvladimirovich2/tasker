@@ -7,7 +7,13 @@ First full release.
 ### Fixed
 - Pasting into text fields did not work: neither Ctrl+V nor the right mouse button (#1). The clipboard is now enabled, and every text field has a right-click menu: Cut / Copy / Paste / Select all. Pasting into one-line fields joins the lines into one.
 
+### Verified on a real PC (Windows 10, Russian keyboard layout)
+- Ctrl+V and the right-click «Вставить» both paste into the quick-add field (Cyrillic and Chinese text).
+- Second launch hands `--add "…"` / `--show` to the running instance; only one process stays.
+- Minimized to the tray: ~50 MB working set, 0 ms CPU per minute; window appears in 0.8–1.0 s.
+
 ### Added
+- Startup milestones and panics are written to the log (`logs/panic.log`); `TASKER_DISABLE=tray,hotkey,scheduler` for diagnostics.
 - `.rpm` package for Fedora/openSUSE (in addition to `.deb`, AppImage, `.tar.gz`).
 - CI measures idle memory and CPU of the minimized app on Windows and Linux (see docs/STATUS.md).
 - Release notes are taken from this file.
