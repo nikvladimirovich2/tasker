@@ -979,7 +979,7 @@ impl TaskerApp {
                             ui.label(RichText::new(label).color(if overdue { OVERDUE } else { ui.visuals().weak_text_color() }));
                         }
                         if t.rrule.is_some() {
-                            ui.weak("🔁");
+                            ui.weak(self.i.t("field-repeat"));
                         }
                         if !matches!(t.status, Status::Todo) {
                             ui.weak(self.i.t(&status_key(t.status)));
