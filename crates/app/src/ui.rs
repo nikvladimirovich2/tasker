@@ -1045,7 +1045,7 @@ impl TaskerApp {
         ui.horizontal(|ui| {
             ui.strong(i.t("field-title"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.small_button("✕").on_hover_text(i.t("action-close")).clicked() {
+                if ui.small_button("×").on_hover_text(i.t("action-close")).clicked() {
                     self.selected = None;
                 }
             });
