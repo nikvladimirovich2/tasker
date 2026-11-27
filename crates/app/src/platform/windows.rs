@@ -50,7 +50,7 @@ impl Native {
         };
         let (show_id, add_id, quit_id) = (show.id().clone(), add.id().clone(), quit.id().clone());
         let h = hub.clone();
-        MenuEvent::set_event_handler(Some(move |e: MenuEvent| {
+        MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e: MenuEvent| {
             if e.id == show_id {
                 h.send(Msg::Show);
             } else if e.id == add_id {
@@ -58,7 +58,7 @@ impl Native {
             } else if e.id == quit_id {
                 h.send(Msg::Quit);
             }
-        }));
+        })));
         let h = hub.clone();
         TrayIconEvent::set_event_handler(Some(move |e: TrayIconEvent| match e {
             TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. }

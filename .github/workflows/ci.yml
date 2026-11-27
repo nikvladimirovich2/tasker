@@ -41,7 +41,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev libxcursor-dev \
-            libxrandr-dev libxi-dev xvfb libgl1-mesa-dri fonts-noto-cjk file
+            libxrandr-dev libxi-dev libxkbcommon-x11-0 xvfb libgl1-mesa-dri fonts-noto-cjk file
       - run: cargo clippy -p tasker --all-targets
       - name: tests (all crates, incl. locale key check)
         run: cargo test --workspace

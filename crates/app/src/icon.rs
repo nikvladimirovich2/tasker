@@ -25,14 +25,14 @@ pub fn rgba(size: u32, badge: bool) -> Vec<u8> {
             let d = seg(fx / s, fy / s, 0.26, 0.52, 0.43, 0.69).min(seg(fx / s, fy / s, 0.43, 0.69, 0.76, 0.33));
             let w = 0.075;
             let a_check = ((w - d) * s + 0.5).clamp(0.0, 1.0);
-            for i in 0..3 {
-                c[i] = lerp(c[i], 255, a_check);
+            for ch in c.iter_mut() {
+                *ch = lerp(*ch, 255, a_check);
             }
             if badge {
                 let bd = ((fx / s - 0.8).powi(2) + (fy / s - 0.2).powi(2)).sqrt();
                 let a_b = ((0.18 - bd) * s + 0.5).clamp(0.0, 1.0);
-                for i in 0..3 {
-                    c[i] = lerp(c[i], RED[i], a_b);
+                for (ch, r) in c.iter_mut().zip(RED) {
+                    *ch = lerp(*ch, r, a_b);
                 }
             }
             let o = ((y * size + x) * 4) as usize;

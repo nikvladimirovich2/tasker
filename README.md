@@ -57,7 +57,7 @@
 
 ```sh
 # Linux: системные библиотеки
-sudo apt install libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev
+sudo apt install libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev
 cargo test --workspace
 cargo build --release          # target/release/tasker(.exe)
 ```

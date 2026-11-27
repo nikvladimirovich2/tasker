@@ -1,7 +1,5 @@
 //! Fluent-based UI strings. Files live in `locales/*.ftl` and are compiled into the binary.
 
-use std::collections::BTreeSet;
-
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};
 use tasker_core::parse::Keywords;
 use unic_langid::LanguageIdentifier;
@@ -66,7 +64,6 @@ impl Lang {
 }
 
 pub struct I18n {
-    pub lang: Lang,
     bundle: FluentBundle<FluentResource>,
     fallback: FluentBundle<FluentResource>,
 }
@@ -86,7 +83,7 @@ fn bundle(lang: Lang) -> FluentBundle<FluentResource> {
 
 impl I18n {
     pub fn new(lang: Lang) -> I18n {
-        I18n { lang, bundle: bundle(lang), fallback: bundle(Lang::En) }
+        I18n { bundle: bundle(lang), fallback: bundle(Lang::En) }
     }
 
     fn fmt(&self, key: &str, args: Option<&FluentArgs>) -> String {
@@ -136,7 +133,8 @@ impl I18n {
 }
 
 /// Message keys defined in an .ftl source (top-level `key = ...` lines).
-pub fn keys_of(src: &str) -> BTreeSet<String> {
+#[cfg(test)]
+pub fn keys_of(src: &str) -> std::collections::BTreeSet<String> {
     src.lines()
         .filter_map(|l| {
             let (k, _) = l.split_once(" = ")?;
