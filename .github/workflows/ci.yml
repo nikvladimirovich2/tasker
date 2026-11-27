@@ -1,0 +1,168 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  MAX_BYTES: "15728640" # 15 MiB per package (spec, section 4)
+
+jobs:
+  checks:
+    name: fmt · clippy · core tests · locales
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "rustfmt, clippy" }
+      - uses: Swatinem/rust-cache@v2
+        with: { key: checks }
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy -p tasker-core --all-targets -- -D warnings
+      - run: cargo test -p tasker-core
+      - name: sr-Cyrl.ftl is generated from sr-Latn.ftl
+        run: python3 tools/gen_sr_cyrl.py --check
+
+  linux:
+    name: linux (ubuntu-22.04)
+    runs-on: ubuntu-22.04
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - uses: Swatinem/rust-cache@v2
+        with: { key: linux }
+      - name: system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev libxcursor-dev \
+            libxrandr-dev libxi-dev xvfb libgl1-mesa-dri fonts-noto-cjk file
+      - run: cargo clippy -p tasker --all-targets
+      - name: tests (all crates, incl. locale key check)
+        run: cargo test --workspace
+      - run: cargo build --release -p tasker
+      - name: smoke test
+        run: |
+          ./target/release/tasker --version
+          ls -l target/release/tasker
+      - name: screenshots (Xvfb, every language)
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          for lang in en ru sr sr-cyrl zh; do
+            export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-shot-$lang
+            timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/tasker --lang $lang --screenshot shots/linux-$lang.png || echo "screenshot $lang failed"
+          done
+          export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-shot-settings
+          timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/tasker --lang ru --view settings --screenshot shots/linux-ru-settings.png || true
+          ls -l shots
+      - name: packages (.deb, .tar.gz, AppImage)
+        run: |
+          set -e
+          VERSION=$(cargo metadata --no-deps --format-version 1 | python3 -c "import json,sys;print([p['version'] for p in json.load(sys.stdin)['packages'] if p['name']=='tasker'][0])")
+          mkdir -p dist
+          cargo install cargo-deb --locked
+          cargo deb -p tasker --no-build -o dist/
+          # tar.gz
+          T=dist/tasker-$VERSION-linux-x86_64; mkdir -p $T
+          cp target/release/tasker README.md LICENSE packaging/linux/tasker.desktop $T/
+          cp -r packaging/icons/hicolor $T/icons
+          tar -C dist -czf $T.tar.gz $(basename $T); rm -rf $T
+          # AppImage
+          A=dist/Tasker.AppDir; mkdir -p $A/usr/bin $A/usr/share/applications $A/usr/share/icons
+          cp target/release/tasker $A/usr/bin/; cp packaging/linux/AppRun $A/; chmod +x $A/AppRun
+          cp packaging/linux/tasker.desktop $A/; cp packaging/linux/tasker.desktop $A/usr/share/applications/
+          cp packaging/icons/hicolor/256x256/apps/tasker.png $A/tasker.png; cp -r packaging/icons/hicolor $A/usr/share/icons/
+          curl -sSfL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run $A dist/Tasker-$VERSION-x86_64.AppImage
+          rm -rf $A
+          ls -l dist
+      - name: size limit
+        run: |
+          for f in dist/*; do s=$(stat -c %s "$f"); echo "$f $s"; [ "$s" -le "$MAX_BYTES" ] || { echo "::error::$f is larger than 15 MiB"; exit 1; }; done
+      - uses: actions/upload-artifact@v4
+        with: { name: tasker-linux, path: dist/* }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots-linux, path: shots/*, if-no-files-found: ignore }
+
+  windows:
+    name: windows
+    runs-on: windows-latest
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - uses: Swatinem/rust-cache@v2
+        with: { key: windows }
+      - run: cargo clippy -p tasker --all-targets
+      - run: cargo test --workspace
+      - run: cargo build --release -p tasker
+      - name: smoke test
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath target\release\tasker.exe -ArgumentList '--version' -PassThru -Wait
+          (Get-Item target\release\tasker.exe).Length
+      - name: software OpenGL for screenshots (CI only, not shipped)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $u = (Invoke-RestMethod https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest).assets | Where-Object name -like '*release-msvc.7z' | Select-Object -First 1
+          Invoke-WebRequest $u.browser_download_url -OutFile mesa.7z
+          7z x mesa.7z -omesa x64\opengl32.dll x64\libgallium_wgl.dll x64\libglapi.dll -r -y | Out-Null
+          New-Item -ItemType Directory -Force shotbin | Out-Null
+          Copy-Item target\release\tasker.exe shotbin\
+          Get-ChildItem mesa -Recurse -Include opengl32.dll,libgallium_wgl.dll,libglapi.dll | Where-Object FullName -like '*x64*' | Copy-Item -Destination shotbin\
+          Get-ChildItem shotbin
+      - name: screenshots
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          Get-ChildItem C:\Windows\Fonts\msyh* | Select-Object Name
+          foreach ($lang in 'en','ru','sr','zh') {
+            $env:TASKER_DATA_DIR = Join-Path $env:RUNNER_TEMP "shot-$lang"
+            $env:TASKER_INSTANCE = "-shot-$lang"
+            $env:GALLIUM_DRIVER = 'llvmpipe'
+            $p = Start-Process -FilePath shotbin\tasker.exe -ArgumentList "--lang $lang --screenshot $PWD\shots\windows-$lang.png" -PassThru
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); Write-Host "timeout $lang" }
+          }
+          Get-ChildItem shots
+      - name: portable zip + installer
+        shell: pwsh
+        run: |
+          $v = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages | Where-Object name -eq 'tasker' | Select-Object -ExpandProperty version
+          New-Item -ItemType Directory -Force dist\Tasker-$v-portable | Out-Null
+          Copy-Item target\release\tasker.exe, README.md, LICENSE dist\Tasker-$v-portable\
+          Compress-Archive -Path dist\Tasker-$v-portable\* -DestinationPath dist\Tasker-$v-windows-x64-portable.zip
+          Remove-Item -Recurse dist\Tasker-$v-portable
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=$v packaging\windows\tasker.iss
+          Get-ChildItem dist
+      - name: size limit
+        shell: pwsh
+        run: |
+          foreach ($f in Get-ChildItem dist) { "$($f.Name) $($f.Length)"; if ($f.Length -gt [int64]$env:MAX_BYTES) { Write-Error "$($f.Name) is larger than 15 MiB"; exit 1 } }
+      - uses: actions/upload-artifact@v4
+        with: { name: tasker-windows, path: dist/* }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots-windows, path: shots/*, if-no-files-found: ignore }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: tasker-*, merge-multiple: true, path: dist }
+      - run: ls -l dist
+      - uses: softprops/action-gh-release@v2
+        with: { files: dist/*, generate_release_notes: true }

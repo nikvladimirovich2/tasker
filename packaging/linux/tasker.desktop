@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Tasker
+GenericName=Task manager
+GenericName[ru]=Менеджер задач
+GenericName[sr]=Менаџер задатака
+GenericName[sr@latin]=Menadžer zadataka
+GenericName[zh_CN]=任务管理器
+Comment=Personal tasks with due dates and reminders
+Comment[ru]=Личные задачи со сроками и напоминаниями
+Comment[sr@latin]=Lični zadaci sa rokovima i podsetnicima
+Comment[zh_CN]=带截止时间和提醒的个人任务
+Exec=tasker
+Icon=tasker
+Terminal=false
+Categories=Office;ProjectManagement;Utility;
+Keywords=todo;tasks;reminder;задачи;zadaci;任务;
+StartupWMClass=tasker

@@ -1,0 +1,58 @@
+[package]
+name = "tasker"
+description = "Tasker - a small local task manager with due-date notifications"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+default-run = "tasker"
+
+[dependencies]
+tasker-core = { path = "../core" }
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
+fluent-bundle = "0.16"
+unic-langid = "0.9"
+sys-locale = "0.3"
+directories = "6"
+interprocess = "2"
+auto-launch = "0.6"
+global-hotkey = "0.10"
+memmap2 = "0.9"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "ansi"] }
+tracing-appender = "0.2"
+notify-rust = "4"
+
+[dev-dependencies]
+chrono-tz = "0.10"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[target.'cfg(windows)'.dependencies]
+tray-icon = { version = "0.27", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = { version = "0.3", default-features = false, features = ["blocking", "async-io"] }
+
+[package.metadata.deb]
+name = "tasker"
+maintainer = "nikvladimirovic <nikvladimirovich2@users.noreply.github.com>"
+copyright = "2026, nikvladimirovic"
+license-file = ["../../LICENSE", "0"]
+extended-description = "Local offline task manager: priorities, due dates, statuses, repeating tasks and desktop notifications. UI in English, Russian, Serbian and Chinese."
+section = "utils"
+priority = "optional"
+depends = "libc6 (>= 2.35), libxkbcommon0, libwayland-client0, libgl1, libx11-6, libxcursor1, libxrandr2, libxi6"
+assets = [
+    ["target/release/tasker", "usr/bin/", "755"],
+    ["../../packaging/linux/tasker.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/icons/hicolor/256x256/apps/tasker.png", "usr/share/icons/hicolor/256x256/apps/", "644"],
+    ["../../packaging/icons/hicolor/128x128/apps/tasker.png", "usr/share/icons/hicolor/128x128/apps/", "644"],
+    ["../../packaging/icons/hicolor/64x64/apps/tasker.png", "usr/share/icons/hicolor/64x64/apps/", "644"],
+    ["../../packaging/icons/hicolor/32x32/apps/tasker.png", "usr/share/icons/hicolor/32x32/apps/", "644"],
+]
