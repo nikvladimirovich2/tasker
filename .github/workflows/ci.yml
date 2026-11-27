@@ -58,8 +58,10 @@ jobs:
             export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-shot-$lang
             timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/tasker --lang $lang --screenshot shots/linux-$lang.png || echo "screenshot $lang failed"
           done
-          export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-shot-settings
-          timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/tasker --lang ru --view settings --screenshot shots/linux-ru-settings.png || true
+          for v in settings reminder upcoming; do
+            export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-shot-$v
+            timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/tasker --lang ru --view $v --screenshot shots/linux-ru-$v.png || true
+          done
           ls -l shots
       - name: packages (.deb, .tar.gz, AppImage)
         run: |

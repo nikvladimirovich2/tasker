@@ -292,6 +292,8 @@ pub struct Boot {
     pub start_hidden: bool,
     pub cli_add: Option<String>,
     pub screenshot: Option<(PathBuf, Option<View>)>,
+    /// `--view reminder`: keep the reminder window for the screenshot.
+    pub reminder_shot: bool,
 }
 
 pub struct TaskerApp {
@@ -328,6 +330,7 @@ pub struct TaskerApp {
     import_ok: bool,
     status_line: Option<String>,
     screenshot: Option<(PathBuf, Option<View>, u32)>,
+    reminder_shot: bool,
 }
 
 impl TaskerApp {
@@ -379,6 +382,7 @@ impl TaskerApp {
             import_ok: false,
             status_line: None,
             screenshot: boot.screenshot.map(|(p, v)| (p, v, 0)),
+            reminder_shot: boot.reminder_shot,
         };
         if let Some((_, Some(v), _)) = &app.screenshot {
             app.view = *v;
@@ -613,6 +617,9 @@ impl TaskerApp {
 
     fn on_notices(&mut self, ctx: &egui::Context, list: Vec<Notice>) {
         self.reload();
+        if self.screenshot.is_some() && !self.reminder_shot {
+            return; // screenshots of the main window: no pop-ups
+        }
         let labels = ActionLabels::new(&self.i);
         let buttons_in_os = self.platform.notifications_have_actions();
         for n in list {
@@ -1425,7 +1432,7 @@ impl TaskerApp {
     fn handle_screenshot(&mut self, ctx: &egui::Context) {
         let Some((path, _, frames)) = &mut self.screenshot else { return };
         *frames += 1;
-        if *frames == 8 {
+        if *frames == 12 {
             let path = path.clone();
             let hub = self.hub.clone();
             ctx.request_screenshot(move |img| {
