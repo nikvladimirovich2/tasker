@@ -29,6 +29,9 @@ use tasker_core::Repo;
 
 use crate::i18n::{I18n, SOURCES};
 
+/// Process start, for the "first frame after N ms" measurement.
+pub static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+
 /// Quick-add from the command line: keywords of every UI language are accepted.
 pub fn add_from_text(repo: &mut Repo<Local>, text: &str) -> Result<i64, String> {
     let mut kw = Keywords::english();
@@ -167,6 +170,7 @@ fn seed_demo(paths: &paths::Paths, lang: i18n::Lang) {
 }
 
 fn main() {
+    let _ = STARTED.set(std::time::Instant::now());
     let args = match parse_args() {
         Ok(a) => a,
         Err(e) => {
@@ -249,7 +253,15 @@ fn main() {
         .with_visible(!start_hidden)
         .with_icon(eframe::egui::IconData { rgba: icon::rgba(64, false), width: 64, height: 64 });
     let options = eframe::NativeOptions { viewport, ..Default::default() };
-    let boot = ui::Boot { paths, hub, rx, start_hidden, cli_add: args.add, screenshot: args.screenshot.map(|p| (p, args.view)) };
+    let boot = ui::Boot {
+        paths,
+        hub,
+        rx,
+        start_hidden,
+        cli_add: args.add,
+        screenshot: args.screenshot.map(|p| (p, args.view)),
+        reminder_shot: args.reminder_shot,
+    };
     if let Err(e) = eframe::run_native("Tasker", options, Box::new(move |cc| Ok(Box::new(ui::TaskerApp::new(cc, boot))))) {
         tracing::error!("eframe: {e}");
         eprintln!("tasker: {e}");

@@ -1432,6 +1432,11 @@ impl TaskerApp {
     fn handle_screenshot(&mut self, ctx: &egui::Context) {
         let Some((path, _, frames)) = &mut self.screenshot else { return };
         *frames += 1;
+        if *frames == 1 {
+            if let Some(t) = crate::STARTED.get() {
+                println!("first frame after {} ms", t.elapsed().as_millis());
+            }
+        }
         if *frames == 12 {
             let path = path.clone();
             let hub = self.hub.clone();

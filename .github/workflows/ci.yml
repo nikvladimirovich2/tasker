@@ -58,6 +58,9 @@ jobs:
             export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-shot-$lang
             timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/tasker --lang $lang --screenshot shots/linux-$lang.png || echo "screenshot $lang failed"
           done
+          # memory + startup measurement (spec section 4: <50 MB RAM, window < 1 s)
+          export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-measure
+          timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" /usr/bin/time -v ./target/release/tasker --lang en --screenshot shots/measure.png 2>&1 | grep -E "first frame|Maximum resident" || true
           for v in settings reminder upcoming; do
             export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-shot-$v
             timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/tasker --lang ru --view $v --screenshot shots/linux-ru-$v.png || true
