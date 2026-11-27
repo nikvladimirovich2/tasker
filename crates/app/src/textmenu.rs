@@ -5,7 +5,7 @@
 
 use std::ops::Range;
 
-use eframe::egui::{self, text::CCursor, text::CharIndex, text_edit::TextEditState, CCursorRange};
+use eframe::egui::{self, text::CCursor, text::CCursorRange, text::CharIndex, text_edit::TextEditState};
 
 #[derive(Debug, Clone, Default)]
 pub struct Labels {
