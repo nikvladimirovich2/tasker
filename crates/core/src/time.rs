@@ -1,7 +1,7 @@
 //! All timestamps are stored as unix seconds in UTC; conversions to wall-clock time go through
 //! a `TimeZone` so tests can use a fixed zone (DST included) and the app uses `chrono::Local`.
 
-use chrono::{DateTime, LocalResult, NaiveDateTime, TimeZone, Utc};
+use chrono::{DateTime, LocalResult, NaiveDateTime, Offset, TimeZone, Utc};
 
 pub type Ts = i64;
 
@@ -21,13 +21,12 @@ pub fn from_local<Tz: TimeZone>(naive: NaiveDateTime, tz: &Tz) -> Ts {
         LocalResult::Single(t) => t.timestamp(),
         LocalResult::Ambiguous(a, _) => a.timestamp(),
         LocalResult::None => {
-            for minutes in (15..=180).step_by(15) {
-                let shifted = naive + chrono::Duration::minutes(minutes);
-                if let Some(t) = tz.from_local_datetime(&shifted).earliest() {
-                    return t.timestamp();
-                }
+            // In a spring-forward gap: use the offset that was valid just before the gap, which
+            // moves the wall-clock time forward by the gap length (02:30 -> 03:30).
+            match tz.from_local_datetime(&(naive - chrono::Duration::hours(3))).earliest() {
+                Some(before) => naive.and_utc().timestamp() - before.offset().fix().local_minus_utc() as i64,
+                None => naive.and_utc().timestamp(),
             }
-            naive.and_utc().timestamp()
         }
     }
 }
