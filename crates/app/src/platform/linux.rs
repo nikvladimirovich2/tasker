@@ -62,6 +62,10 @@ pub struct Native {
 }
 
 impl Native {
+    pub fn none() -> Native {
+        Native { tray: None, actions: false }
+    }
+
     pub fn init(hub: &Hub, t: TrayTexts) -> Native {
         let tray = match (KTray { hub: hub.clone(), t }).spawn() {
             Ok(h) => Some(h),

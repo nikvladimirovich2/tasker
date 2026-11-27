@@ -334,6 +334,7 @@ pub struct TaskerApp {
     screenshot: Option<(PathBuf, Option<View>, u32)>,
     reminder_shot: bool,
     menu: crate::textmenu::Labels,
+    frames: u64,
 }
 
 impl TaskerApp {
@@ -386,6 +387,7 @@ impl TaskerApp {
             status_line: None,
             screenshot: boot.screenshot.map(|(p, v)| (p, v, 0)),
             reminder_shot: boot.reminder_shot,
+            frames: 0,
             menu: Default::default(),
         };
         if let Some((_, Some(v), _)) = &app.screenshot {
@@ -437,7 +439,7 @@ impl TaskerApp {
         self.i = I18n::new(self.prefs.lang());
         self.menu = Self::menu_labels(&self.i);
         tracing::info!("database ready, {} tasks", self.repo.as_ref().and_then(|r| r.list().ok()).map(|l| l.len()).unwrap_or(0));
-        if self.sched.is_none() {
+        if self.sched.is_none() && !platform::disabled("scheduler") {
             match crate::scheduler::spawn(self.paths.db.clone(), self.cfg.clone(), self.hub.clone()) {
                 Ok(t) => self.sched = Some(t),
                 Err(e) => tracing::error!("scheduler: {e}"),
@@ -1514,6 +1516,10 @@ fn set_aside_broken(paths: &Paths) {
 
 impl eframe::App for TaskerApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.frames += 1;
+        if matches!(self.frames, 1 | 2 | 10 | 100) {
+            tracing::info!("frame {} at {} ms", self.frames, crate::STARTED.get().map(|t| t.elapsed().as_millis()).unwrap_or(0));
+        }
         self.drain(ctx);
         self.update_title(ctx);
         if self.visible {

@@ -27,6 +27,10 @@ fn shortcut_installed() -> bool {
 }
 
 impl Native {
+    pub fn none() -> Native {
+        Native { tray: None, badge: false }
+    }
+
     pub fn init(hub: &Hub, t: TrayTexts) -> Native {
         let show = MenuItem::new(&t.show, true, None);
         let add = MenuItem::new(&t.add, true, None);

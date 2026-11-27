@@ -73,8 +73,9 @@ pub struct Platform {
 impl Platform {
     /// Must be called on the main (UI) thread after the event loop exists.
     pub fn init(hub: &Hub, texts: TrayTexts) -> Platform {
-        let inner = imp::Native::init(hub, texts);
-        let hotkey = if hotkeys_supported() {
+        let inner = if disabled("tray") { imp::Native::none() } else { imp::Native::init(hub, texts) };
+        tracing::info!("tray ready: {}", inner.tray_available());
+        let hotkey = if hotkeys_supported() && !disabled("hotkey") {
             match global_hotkey::GlobalHotKeyManager::new() {
                 Ok(m) => {
                     let hub = hub.clone();
@@ -93,6 +94,7 @@ impl Platform {
         } else {
             None
         };
+        tracing::info!("hotkeys available: {}", hotkey.is_some());
         Platform { inner, hotkey, registered: None }
     }
 
@@ -131,6 +133,11 @@ impl Platform {
         self.registered = Some(hk);
         Ok(())
     }
+}
+
+/// Diagnostics: `TASKER_DISABLE=tray,hotkey,scheduler` switches parts off.
+pub fn disabled(part: &str) -> bool {
+    std::env::var("TASKER_DISABLE").map(|v| v.split(',').any(|p| p.trim() == part)).unwrap_or(false)
 }
 
 pub fn hotkeys_supported() -> bool {

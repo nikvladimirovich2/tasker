@@ -199,8 +199,11 @@ fn main() {
     }
     let _log = init_logging(&paths);
     // panic = "abort" in release: log the panic before the process dies.
-    std::panic::set_hook(Box::new(|info| {
+    let panic_file = paths.logs.join("panic.log");
+    std::panic::set_hook(Box::new(move |info| {
         let bt = std::backtrace::Backtrace::force_capture();
+        // written synchronously: the async log writer may not flush before abort
+        let _ = std::fs::write(&panic_file, format!("{info}\n{bt}"));
         tracing::error!("panic: {info}\n{bt}");
         eprintln!("tasker panic: {info}");
     }));
