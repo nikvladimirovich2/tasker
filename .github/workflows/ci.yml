@@ -162,11 +162,17 @@ jobs:
           $env:TASKER_DATA_DIR = Join-Path $env:RUNNER_TEMP "idle"; $env:TASKER_INSTANCE = "-idle"; $env:TASKER_NO_AUTOSTART = "1"
           $exe = if (Test-Path shotbin\opengl32.dll) { 'shotbin\tasker.exe' } else { 'target\release\tasker.exe' }
           $p = Start-Process -FilePath $exe -ArgumentList '--minimized' -PassThru
-          Start-Sleep 20; $p.Refresh(); $c1 = $p.TotalProcessorTime.TotalMilliseconds
+          Start-Sleep 20; $p.Refresh()
+          if ($p.HasExited) {
+            "process exited early, exit code $($p.ExitCode)"
+            Get-ChildItem (Join-Path $env:TASKER_DATA_DIR logs) -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
+          }
+          $c1 = $p.TotalProcessorTime.TotalMilliseconds
           Start-Sleep 60; $p.Refresh(); $c2 = $p.TotalProcessorTime.TotalMilliseconds
           $out = "WorkingSet MB: {0:N1}; Private MB: {1:N1}; CPU ms in 60 s idle: {2:N0}" -f ($p.WorkingSet64/1MB), ($p.PrivateMemorySize64/1MB), ($c2-$c1)
           $out; New-Item -ItemType Directory -Force shots | Out-Null; $out | Out-File shots\idle-windows.txt
-          Stop-Process -Id $p.Id
+          Get-ChildItem (Join-Path $env:TASKER_DATA_DIR logs) -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 20 }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id }
       - name: portable zip + installer
         shell: pwsh
         run: |
