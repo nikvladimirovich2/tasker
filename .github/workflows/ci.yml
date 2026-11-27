@@ -160,6 +160,16 @@ jobs:
         shell: pwsh
         run: |
           $env:TASKER_DATA_DIR = Join-Path $env:RUNNER_TEMP "idle"; $env:TASKER_INSTANCE = "-idle"; $env:TASKER_NO_AUTOSTART = "1"
+          # diagnostics: minimized start with the system OpenGL (no Mesa) and visible start with Mesa
+          foreach ($case in @(@('target\release\tasker.exe','--minimized','sysgl-min'), @('shotbin\tasker.exe','','mesa-visible'))) {
+            $env:TASKER_DATA_DIR = Join-Path $env:RUNNER_TEMP "diag-$($case[2])"; $env:TASKER_INSTANCE = "-diag-$($case[2])"
+            $q = if ($case[1]) { Start-Process -FilePath $case[0] -ArgumentList $case[1] -PassThru } else { Start-Process -FilePath $case[0] -PassThru }
+            Start-Sleep 15; $q.Refresh()
+            "case $($case[2]): exited=$($q.HasExited) code=$(if ($q.HasExited) { $q.ExitCode })"
+            Get-ChildItem (Join-Path $env:TASKER_DATA_DIR logs) -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 15 }
+            if (-not $q.HasExited) { Stop-Process -Id $q.Id }
+          }
+          $env:TASKER_DATA_DIR = Join-Path $env:RUNNER_TEMP "idle"; $env:TASKER_INSTANCE = "-idle"
           $exe = if (Test-Path shotbin\opengl32.dll) { 'shotbin\tasker.exe' } else { 'target\release\tasker.exe' }
           $p = Start-Process -FilePath $exe -ArgumentList '--minimized' -PassThru
           Start-Sleep 20; $p.Refresh()

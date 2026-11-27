@@ -198,6 +198,12 @@ fn main() {
         eprintln!("tasker: cannot create {}: {e}", paths.data.display());
     }
     let _log = init_logging(&paths);
+    // panic = "abort" in release: log the panic before the process dies.
+    std::panic::set_hook(Box::new(|info| {
+        let bt = std::backtrace::Backtrace::force_capture();
+        tracing::error!("panic: {info}\n{bt}");
+        eprintln!("tasker panic: {info}");
+    }));
     tracing::info!("Tasker {} starting, data in {}", env!("CARGO_PKG_VERSION"), paths.data.display());
 
     let (hub, rx) = hub::Hub::new();
@@ -278,7 +284,10 @@ fn main() {
         reminder_shot: args.reminder_shot,
         select_first: args.select_first,
     };
-    if let Err(e) = eframe::run_native("Tasker", options, Box::new(move |cc| Ok(Box::new(ui::TaskerApp::new(cc, boot))))) {
+    tracing::info!("starting the window (hidden: {start_hidden})");
+    let result = eframe::run_native("Tasker", options, Box::new(move |cc| Ok(Box::new(ui::TaskerApp::new(cc, boot)))));
+    tracing::info!("event loop finished: {result:?}");
+    if let Err(e) = result {
         tracing::error!("eframe: {e}");
         eprintln!("tasker: {e}");
         std::process::exit(1);

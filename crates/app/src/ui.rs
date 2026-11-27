@@ -436,6 +436,7 @@ impl TaskerApp {
         *self.cfg.lock().unwrap() = self.prefs.notify_config();
         self.i = I18n::new(self.prefs.lang());
         self.menu = Self::menu_labels(&self.i);
+        tracing::info!("database ready, {} tasks", self.repo.as_ref().and_then(|r| r.list().ok()).map(|l| l.len()).unwrap_or(0));
         if self.sched.is_none() {
             match crate::scheduler::spawn(self.paths.db.clone(), self.cfg.clone(), self.hub.clone()) {
                 Ok(t) => self.sched = Some(t),
