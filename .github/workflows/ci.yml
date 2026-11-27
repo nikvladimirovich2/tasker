@@ -115,12 +115,13 @@ jobs:
       - name: software OpenGL for screenshots (CI only, not shipped)
         continue-on-error: true
         shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          $u = (Invoke-RestMethod https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest).assets | Where-Object name -like '*release-msvc.7z' | Select-Object -First 1
-          Invoke-WebRequest $u.browser_download_url -OutFile mesa.7z
-          7z x mesa.7z -omesa x64\opengl32.dll x64\libgallium_wgl.dll x64\libglapi.dll -r -y | Out-Null
           New-Item -ItemType Directory -Force shotbin | Out-Null
           Copy-Item target\release\tasker.exe shotbin\
+          $u = (Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest).assets | Where-Object name -like '*release-msvc.7z' | Select-Object -First 1
+          Invoke-WebRequest $u.browser_download_url -OutFile mesa.7z
+          7z x mesa.7z -omesa x64\opengl32.dll x64\libgallium_wgl.dll x64\libglapi.dll -r -y | Out-Null
           Get-ChildItem mesa -Recurse -Include opengl32.dll,libgallium_wgl.dll,libglapi.dll | Where-Object FullName -like '*x64*' | Copy-Item -Destination shotbin\
           Get-ChildItem shotbin
       - name: screenshots
