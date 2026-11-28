@@ -185,6 +185,10 @@ edit-copy = Copy
 edit-paste = Paste
 edit-select-all = Select all
 
+## Startup errors
+error-no-opengl = Tasker cannot open its window: the graphics driver does not support OpenGL 2.0 or newer. Update the graphics driver; in a virtual machine or over Remote Desktop enable 3D acceleration. Details: { $msg }
+error-window = Tasker cannot open its window. Details: { $msg }
+
 ## Quick-add keywords (comma-separated, lower case; "-" = none)
 kw-today = today
 kw-tomorrow = tomorrow, tmr

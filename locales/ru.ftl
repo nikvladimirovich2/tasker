@@ -192,6 +192,10 @@ edit-copy = Копировать
 edit-paste = Вставить
 edit-select-all = Выделить всё
 
+## Startup errors
+error-no-opengl = Tasker не может открыть окно: драйвер видеокарты не поддерживает OpenGL 2.0 или новее. Обновите драйвер видеокарты; в виртуальной машине или по удалённому рабочему столу включите 3D-ускорение. Подробности: { $msg }
+error-window = Tasker не может открыть окно. Подробности: { $msg }
+
 ## Quick-add keywords (comma-separated, lower case; "-" = none)
 kw-today = сегодня
 kw-tomorrow = завтра

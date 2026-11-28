@@ -293,8 +293,51 @@ fn main() {
     if let Err(e) = result {
         tracing::error!("eframe: {e}");
         eprintln!("tasker: {e}");
+        startup_error(&e.to_string());
         std::process::exit(1);
     }
+}
+
+/// The window could not be created (most often: no OpenGL 2.0 driver on a VM / over RDP / on an old
+/// GPU). Without this the app would just vanish; show a native message box instead.
+fn startup_error(err: &str) {
+    let lang = Repo::open(&paths::Paths::detect().db, Local)
+        .ok()
+        .map(|r| ui::Prefs::load(&r).lang())
+        .unwrap_or_else(|| i18n::Lang::resolve("system", false));
+    let i = I18n::new(lang);
+    let lower = err.to_lowercase();
+    let key = if lower.contains("opengl") || lower.contains("glutin") { "error-no-opengl" } else { "error-window" };
+    let text = i.ta(key, &[("msg", err.to_string().into())]);
+    if std::env::var_os("TASKER_NO_DIALOG").is_some() {
+        eprintln!("{text}");
+        return;
+    }
+    message_box(&i.t("app-title"), &text);
+}
+
+#[cfg(windows)]
+fn message_box(title: &str, text: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+    let w = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let (t, c) = (w(text), w(title));
+    // SAFETY: both strings are NUL-terminated UTF-16 buffers that outlive the call.
+    unsafe {
+        MessageBoxW(std::ptr::null_mut(), t.as_ptr(), c.as_ptr(), MB_OK | MB_ICONERROR);
+    }
+}
+
+#[cfg(not(windows))]
+fn message_box(title: &str, text: &str) {
+    // zenity (GNOME/GTK) or kdialog (KDE); a desktop notification as the last resort
+    for (prog, args) in
+        [("zenity", vec!["--error", "--title", title, "--text", text]), ("kdialog", vec!["--title", title, "--error", text])]
+    {
+        if std::process::Command::new(prog).args(&args).status().is_ok_and(|s| s.success()) {
+            return;
+        }
+    }
+    let _ = notify_rust::Notification::new().appname("Tasker").summary(title).body(text).show();
 }
 
 #[cfg(test)]

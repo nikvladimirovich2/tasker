@@ -146,6 +146,16 @@ jobs:
         run: |
           $p = Start-Process -FilePath target\release\tasker.exe -ArgumentList '--version' -PassThru -Wait
           (Get-Item target\release\tasker.exe).Length
+      - name: no OpenGL 2.0 -> error message instead of a silent exit
+        shell: pwsh
+        run: |
+          # the runner has no GPU driver: the system OpenGL is 1.1, exactly the case users hit on VMs/RDP
+          $env:TASKER_DATA_DIR = Join-Path $env:RUNNER_TEMP "nogl"; $env:TASKER_INSTANCE = "-nogl"; $env:TASKER_NO_DIALOG = "1"; $env:TASKER_NO_AUTOSTART = "1"
+          $p = Start-Process -FilePath target\release\tasker.exe -PassThru -RedirectStandardError nogl.txt
+          if (-not $p.WaitForExit(30000)) { $p.Kill(); Write-Error "did not exit"; exit 1 }
+          Get-Content nogl.txt
+          if ($p.ExitCode -ne 1) { Write-Error "exit code $($p.ExitCode)"; exit 1 }
+          if (-not (Select-String -Path nogl.txt -Pattern "OpenGL 2.0" -Quiet)) { Write-Error "no friendly message"; exit 1 }
       - name: software OpenGL for screenshots (CI only, not shipped)
         continue-on-error: true
         shell: pwsh

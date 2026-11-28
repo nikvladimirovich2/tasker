@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.1] — 2026-11-28
+
+### Fixed
+- On a PC without OpenGL 2.0 (virtual machines, Remote Desktop, old graphics drivers) Tasker exited silently. It now shows an error message explaining what to do (Windows message box; zenity/kdialog or a notification on Linux).
+
 ## [1.0.0] — 2026-11-28
 
 First full release.

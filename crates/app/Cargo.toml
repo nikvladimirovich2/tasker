@@ -35,6 +35,7 @@ chrono-tz = "0.10"
 winresource = "0.1"
 
 [target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
 tray-icon = { version = "0.27", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]

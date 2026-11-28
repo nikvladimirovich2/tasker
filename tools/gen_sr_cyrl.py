@@ -18,7 +18,7 @@ SINGLE = dict(zip(
     "абвгдђежзијклмнопрстћуфхцчшАБВГДЂЕЖЗИЈКЛМНОПРСТЋУФХЦЧШ",
 ))
 # Words that must stay Latin (product names, command names, technical tokens).
-KEEP = {"Tasker", "tasker", "JSON", "Wayland", "ctrl", "alt", "KeyN", "add", "h", "m", "min", "d"}
+KEEP = {"Tasker", "tasker", "JSON", "Wayland", "OpenGL", "D", "ctrl", "alt", "KeyN", "add", "h", "m", "min", "d"}
 
 
 def translit_word(w: str) -> str:

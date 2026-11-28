@@ -164,6 +164,10 @@ edit-copy = 复制
 edit-paste = 粘贴
 edit-select-all = 全选
 
+## Startup errors
+error-no-opengl = Tasker 无法打开窗口：显卡驱动不支持 OpenGL 2.0 或更高版本。请更新显卡驱动；在虚拟机或远程桌面中请开启 3D 加速。详细信息：{ $msg }
+error-window = Tasker 无法打开窗口。详细信息：{ $msg }
+
 ## Quick-add keywords (comma-separated, lower case; "-" = none)
 kw-today = 今天
 kw-tomorrow = 明天

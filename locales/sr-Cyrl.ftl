@@ -192,6 +192,10 @@ edit-copy = Копирај
 edit-paste = Налепи
 edit-select-all = Изабери све
 
+## Startup errors
+error-no-opengl = Tasker не може да отвори прозор: драјвер графичке картице не подржава OpenGL 2.0 или новији. Ажурирајте драјвер; у виртуелној машини или преко удаљене радне површине укључите 3D убрзање. Детаљи: { $msg }
+error-window = Tasker не може да отвори прозор. Детаљи: { $msg }
+
 ## Quick-add keywords (comma-separated, lower case; "-" = none)
 kw-today = данас, danas
 kw-tomorrow = сутра, sutra
