@@ -125,7 +125,7 @@ pwsh -File packaging\msix\test-install.ps1 .\Tasker-1.0.2-x64.msix     # под�
 ### Store listings
 Для каждого из пяти языков (**Add/remove languages**, если какого-то нет) скопируйте поля из `docs/store/msstore/<язык>.md`. Заголовки разделов файла совпадают с названиями полей Partner Center.
 - **Screenshots (Desktop):** `docs/store/msstore/screenshots/<язык>/1-today.png … 4-settings.png` (1920×1080) с подписями из раздела *Screenshot captions*.
-- **Store logos:** *1:1 box art* → `docs/store/msstore/images/box-art-1080x1080.png`; *2:3 poster art* → `docs/store/msstore/images/poster-720x1080.png`. Они общие для всех языков: в каждом листинге можно выбрать уже загруженные.
+- **Store logos:** *2:3 poster art* → `docs/store/msstore/images/poster-720x1080.png`, *1:1 box art* → `box-art-1080x1080.png`, *1:1 app tile icon / Store logo 300×300* → `store-logo-300x300.png` (все в `docs/store/msstore/images/`). Они общие для всех языков: в каждом листинге можно выбрать уже загруженные.
 - **Product name** везде **Tasks schedule**.
 
 ### Submission options → Notes for certification

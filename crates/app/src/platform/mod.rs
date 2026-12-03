@@ -200,6 +200,12 @@ pub fn diag() -> String {
         out +=
             &format!("startup_task_state={}\n", imp::startup_task_state().map(|s| s.to_string()).unwrap_or_else(|e| format!("error {e}")));
         out += &format!("launched_at_logon={}\n", launched_at_logon());
+        // CI: switch the startup task on and off again, as the Settings checkbox does
+        if std::env::var_os("TASKER_DIAG_AUTOSTART").is_some() {
+            let state = || imp::startup_task_state().map(|s| s.to_string()).unwrap_or_else(|e| format!("error {e}"));
+            out += &format!("autostart_on={:?} state={}\n", set_autostart(true), state());
+            out += &format!("autostart_off={:?} state={}\n", set_autostart(false), state());
+        }
     }
     out
 }
