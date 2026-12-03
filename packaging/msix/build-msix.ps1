@@ -67,6 +67,7 @@ $manifest = (Get-Content -Raw -Encoding UTF8 packaging\msix\AppxManifest.xml).
     Replace('@PUBLISHER_DISPLAY_NAME@', (& $esc $PublisherDisplayName)).
     Replace('@VERSION@', $v4)
 if ($manifest -match '@[A-Z_]+@') { throw "unfilled placeholder $($Matches[0])" }
+[xml]$null = $manifest  # fail here with a clear message if the XML is malformed
 [IO.File]::WriteAllText("$layout\AppxManifest.xml", $manifest, [Text.UTF8Encoding]::new($false))
 
 # resources.pri: lets Windows pick Assets\*.scale-NNN / targetsize-NN for the logos named in the manifest

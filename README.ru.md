@@ -73,7 +73,7 @@ cargo build --release          # target/release/tasker(.exe)
 - `crates/core` — модель, SQLite-репозиторий, миграции, RRULE, расчёт уведомлений, парсер быстрого ввода. Нет зависимостей от GUI и ОС.
 - `crates/app` — GUI (eframe/egui), планировщик, трей, уведомления, автозапуск, горячие клавиши, IPC. Платформенный код лежит в `platform::{windows,linux}`.
 - `locales/*.ftl` — строки интерфейса (Fluent). `sr-Cyrl.ftl` генерируется из `sr-Latn.ftl`: `python tools/gen_sr_cyrl.py`.
-- `packaging/` — иконки, `.desktop`, скрипт Inno Setup, AppRun.
+- `packaging/` — иконки, `.desktop`, скрипт Inno Setup, AppRun, MSIX для Microsoft Store (`packaging/msix`, инструкция: [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md)).
 
 Для разработчиков:
 

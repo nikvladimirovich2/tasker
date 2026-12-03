@@ -48,7 +48,7 @@
         <uap:SplashScreen Image="Assets\SplashScreen.png" />
       </uap:VisualElements>
       <Extensions>
-        <!-- `tasker --add "Buy milk @tomorrow"` from a terminal, like the installer version -->
+        <!-- command line alias: tasker.exe with the add / show options works from a terminal, like the installer version -->
         <uap3:Extension Category="windows.appExecutionAlias" Executable="tasker.exe" EntryPoint="Windows.FullTrustApplication">
           <uap3:AppExecutionAlias>
             <desktop:ExecutionAlias Alias="tasker.exe" />
