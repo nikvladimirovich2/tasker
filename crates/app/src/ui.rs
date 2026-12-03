@@ -668,8 +668,11 @@ impl TaskerApp {
     }
 
     fn update_title(&mut self, ctx: &egui::Context) {
-        let title =
-            if self.overdue > 0 { format!("Tasker — {}", self.i.tn("overdue-count", self.overdue as i64)) } else { "Tasker".to_string() };
+        let title = if self.overdue > 0 {
+            format!("{} — {}", platform::app_name(), self.i.tn("overdue-count", self.overdue as i64))
+        } else {
+            platform::app_name().to_string()
+        };
         if title != self.title {
             ctx.send_viewport_cmd(ViewportCommand::Title(title.clone()));
             self.title = title;
@@ -1402,7 +1405,7 @@ impl TaskerApp {
             ui.label(s);
         }
         ui.add_space(12.0);
-        ui.weak(format!("Tasker {} · GPL-3.0-or-later · {}", env!("CARGO_PKG_VERSION"), self.paths.db.display()));
+        ui.weak(format!("{} {} · GPL-3.0-or-later · {}", platform::app_name(), env!("CARGO_PKG_VERSION"), self.paths.db.display()));
 
         if p != self.prefs {
             self.apply_prefs(p);

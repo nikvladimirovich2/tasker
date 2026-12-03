@@ -47,7 +47,9 @@ pub fn adopt_installer_data(paths: &Paths) {
             return;
         }
         let Some(old) = installer_data_dir().map(|d| d.join("tasker.db")).filter(|d| d.exists()) else { return };
-        let r = tasker_core::Repo::open(&old, chrono::Local).map_err(|e| e.to_string()).and_then(|r| r.backup_to(&paths.db).map_err(|e| e.to_string()));
+        let r = tasker_core::Repo::open(&old, chrono::Local)
+            .map_err(|e| e.to_string())
+            .and_then(|r| r.backup_to(&paths.db).map_err(|e| e.to_string()));
         match r {
             Ok(()) => tracing::info!("copied the tasks of the installed Tasker from {}", old.display()),
             Err(e) => tracing::warn!("could not copy {}: {e}", old.display()),

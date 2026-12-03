@@ -31,7 +31,8 @@ pub struct TrayTexts {
 
 impl TrayTexts {
     pub fn new(i18n: &I18n, overdue: usize) -> TrayTexts {
-        let tooltip = if overdue > 0 { format!("Tasker — {}", i18n.tn("overdue-count", overdue as i64)) } else { "Tasker".to_string() };
+        let name = app_name();
+        let tooltip = if overdue > 0 { format!("{name} — {}", i18n.tn("overdue-count", overdue as i64)) } else { name.to_string() };
         TrayTexts { show: i18n.t("tray-show"), add: i18n.t("tray-add"), quit: i18n.t("tray-quit"), tooltip, overdue: overdue > 0 }
     }
 }
@@ -149,6 +150,16 @@ pub fn hotkeys_supported() -> bool {
     !wayland && std::env::var_os("DISPLAY").is_some()
 }
 
+/// Product name shown in the window title and the tray: the Store version is listed as
+/// "Tasks schedule" (the name "Tasker" is taken in the Microsoft Store), the rest stays "Tasker".
+pub fn app_name() -> &'static str {
+    if package().is_some() {
+        "Tasks schedule"
+    } else {
+        "Tasker"
+    }
+}
+
 /// `set_autostart` error: the user switched Tasker off in Windows' startup apps (Store version).
 pub const AUTOSTART_BLOCKED: &str = "autostart-blocked-by-user";
 
@@ -186,7 +197,8 @@ pub fn diag() -> String {
     let mut out = format!("version={}\npackage={}\n", env!("CARGO_PKG_VERSION"), package().unwrap_or("-"));
     #[cfg(windows)]
     if package().is_some() {
-        out += &format!("startup_task_state={}\n", imp::startup_task_state().map(|s| s.to_string()).unwrap_or_else(|e| format!("error {e}")));
+        out +=
+            &format!("startup_task_state={}\n", imp::startup_task_state().map(|s| s.to_string()).unwrap_or_else(|e| format!("error {e}")));
         out += &format!("launched_at_logon={}\n", launched_at_logon());
     }
     out

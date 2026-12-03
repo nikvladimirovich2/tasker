@@ -289,7 +289,7 @@ fn main() {
 
     let start_hidden = (args.minimized || platform::launched_at_logon()) && args.screenshot.is_none();
     let viewport = eframe::egui::ViewportBuilder::default()
-        .with_title("Tasker")
+        .with_title(platform::app_name())
         .with_app_id("tasker")
         .with_inner_size(args.size.unwrap_or([1000.0, 640.0]))
         .with_min_inner_size([420.0, 200.0])
@@ -342,7 +342,7 @@ fn startup_error(err: &str) {
         eprintln!("{text}");
         return;
     }
-    message_box(&i.t("app-title"), &text);
+    message_box(platform::app_name(), &text);
 }
 
 #[cfg(windows)]
