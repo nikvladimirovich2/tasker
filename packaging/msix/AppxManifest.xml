@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSIX manifest of the Microsoft Store version ("Tasks schedule"). Template: packaging/msix/build-msix.ps1
+  fills @IDENTITY_NAME@, @PUBLISHER@, @PUBLISHER_DISPLAY_NAME@ (Partner Center → Product identity) and
+  @VERSION@ (Cargo version + ".0"; the Store requires the 4th part to be 0).
+  Ids used by the code: Application Id "Tasker" (toast sender) and StartupTask TaskId "TaskerStartup"
+  (crates/app/src/platform/windows.rs).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 desktop rescap">
+
+  <Identity Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Tasks schedule</DisplayName>
+    <PublisherDisplayName>@PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Local offline task manager with due dates, repeating tasks and reminders.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <!-- the UI languages of the app (locales/*.ftl); the first one is the default -->
+  <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="ru-RU" />
+    <Resource Language="sr-Latn-RS" />
+    <Resource Language="sr-Cyrl-RS" />
+    <Resource Language="zh-Hans-CN" />
+  </Resources>
+
+  <Applications>
+    <Application Id="Tasker" Executable="tasker.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Tasks schedule"
+        Description="Local offline task manager with due dates, repeating tasks and reminders."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\SmallTile.png" Square310x310Logo="Assets\LargeTile.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- `tasker --add "Buy milk @tomorrow"` from a terminal, like the installer version -->
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="tasker.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="tasker.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+        <!-- autostart: the app enables it on first start (setting "Start with the system", on by default);
+             the user controls it in Settings → Apps → Startup / Task Manager -->
+        <desktop:Extension Category="windows.startupTask" Executable="tasker.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="TaskerStartup" Enabled="false" DisplayName="Tasks schedule" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- a classic Win32 desktop app (Rust + OpenGL), not a sandboxed UWP app -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

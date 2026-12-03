@@ -32,9 +32,39 @@ impl Paths {
     }
 }
 
+/// Data folder of the installer / portable version on Windows.
+#[cfg(windows)]
+fn installer_data_dir() -> Option<PathBuf> {
+    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("Tasker"))
+}
+
+/// Store version, first start: take over the tasks of a Tasker installed with the setup.exe.
+/// A consistent SQLite copy (online backup) into the package folder; the old folder is untouched.
+pub fn adopt_installer_data(paths: &Paths) {
+    #[cfg(windows)]
+    {
+        if crate::platform::package().is_none() || std::env::var_os("TASKER_DATA_DIR").is_some() || paths.db.exists() {
+            return;
+        }
+        let Some(old) = installer_data_dir().map(|d| d.join("tasker.db")).filter(|d| d.exists()) else { return };
+        let r = tasker_core::Repo::open(&old, chrono::Local).map_err(|e| e.to_string()).and_then(|r| r.backup_to(&paths.db).map_err(|e| e.to_string()));
+        match r {
+            Ok(()) => tracing::info!("copied the tasks of the installed Tasker from {}", old.display()),
+            Err(e) => tracing::warn!("could not copy {}: {e}", old.display()),
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = paths;
+}
+
 fn default_data_dir() -> PathBuf {
     #[cfg(windows)]
     {
+        // MSIX (Microsoft Store): the package's own LocalState. %APPDATA% writes of a packaged app
+        // are redirected to a hidden copy, so "Open data folder" in Explorer would show stale data.
+        if let (Some(family), Some(local)) = (crate::platform::package(), std::env::var_os("LOCALAPPDATA")) {
+            return PathBuf::from(local).join("Packages").join(family).join("LocalState");
+        }
         if let Some(appdata) = std::env::var_os("APPDATA") {
             return PathBuf::from(appdata).join("Tasker");
         }

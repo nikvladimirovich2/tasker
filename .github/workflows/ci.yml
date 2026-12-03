@@ -82,6 +82,19 @@ jobs:
             timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/tasker --lang ru --view $v --screenshot shots/linux-ru-$v.png || true
           done
           ls -l shots
+      - name: Microsoft Store screenshots (1920x1080, every language)
+        continue-on-error: true
+        run: |
+          # python tools/msstore_assets.py listing <this artifact> -> docs/store/msstore/screenshots/
+          mkdir -p store-shots
+          for lang in en ru sr sr-cyrl zh; do
+            for v in today editor upcoming settings; do
+              export TASKER_DATA_DIR=$(mktemp -d) TASKER_INSTANCE=-store-$lang-$v
+              timeout 60 xvfb-run -a -s "-screen 0 2560x1600x24" ./target/release/tasker --lang $lang --view $v \
+                --size 1920x1080 --zoom 1.5 --screenshot store-shots/$lang-$v.png || echo "store screenshot $lang $v failed"
+            done
+          done
+          ls -l store-shots
       - name: idle memory / CPU (minimized, Xvfb, software GL)
         continue-on-error: true
         run: |
@@ -125,6 +138,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screenshots-linux, path: shots/*, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: store-screenshots, path: store-shots/*, if-no-files-found: ignore }
 
   windows:
     name: windows
@@ -193,12 +209,42 @@ jobs:
           Remove-Item -Recurse dist\Tasker-$v-portable
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=$v packaging\windows\tasker.iss
           Get-ChildItem dist
+      - name: MSIX for the Microsoft Store (unsigned; Partner Center signs it)
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $v = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages | Where-Object name -eq 'tasker' | Select-Object -ExpandProperty version
+          # a tag build is what gets uploaded: it must carry the Partner Center identity
+          $req = @{}; if ($env:GITHUB_REF -like 'refs/tags/v*') { $req.RequireIdentity = $true }
+          ./packaging/msix/build-msix.ps1 -Version $v -OutDir msix @req
+      - name: MSIX install check (test-signed copy, then removed)
+        shell: pwsh
+        run: |
+          $msix = (Get-ChildItem msix\*.msix | Where-Object Name -notlike '*.test-signed.msix')[0].FullName
+          ./packaging/msix/test-install.ps1 $msix
+          $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\tasker.exe'
+          $out = Join-Path $env:RUNNER_TEMP 'diag.txt'
+          $p = Start-Process -FilePath $alias -ArgumentList "--diag `"$out`"" -PassThru
+          if (-not $p.WaitForExit(30000)) { $p.Kill(); Write-Error "--diag did not exit"; exit 1 }
+          Get-Content $out
+          $d = Get-Content $out -Raw
+          if ($d -notmatch '(?m)^package=\S+_\w+\s*$') { Write-Error "not running as a package"; exit 1 }
+          if ($d -notmatch '(?m)^data=.*\\Packages\\.*\\LocalState') { Write-Error "data folder is not the package LocalState"; exit 1 }
+          if ($d -notmatch '(?m)^startup_task_state=\d') { Write-Error "startup task not readable"; exit 1 }
+          ./packaging/msix/test-install.ps1 $msix -Uninstall
+          Remove-Item msix\*.test-signed.msix
       - name: size limit
         shell: pwsh
         run: |
-          foreach ($f in Get-ChildItem dist) { "$($f.Name) $($f.Length)"; if ($f.Length -gt [int64]$env:MAX_BYTES) { Write-Error "$($f.Name) is larger than 15 MiB"; exit 1 } }
+          foreach ($f in @(Get-ChildItem dist) + @(Get-ChildItem msix)) { "$($f.Name) $($f.Length)"; if ($f.Length -gt [int64]$env:MAX_BYTES) { Write-Error "$($f.Name) is larger than 15 MiB"; exit 1 } }
       - uses: actions/upload-artifact@v4
         with: { name: tasker-windows, path: dist/* }
+      # not attached to GitHub releases: an unsigned MSIX does not install outside the Store
+      - uses: actions/upload-artifact@v4
+        with: { name: msstore-msix, path: msix/*.msix, retention-days: 90 }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screenshots-windows, path: shots/*, if-no-files-found: ignore }

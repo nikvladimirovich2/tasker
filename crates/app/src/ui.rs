@@ -1297,7 +1297,18 @@ impl TaskerApp {
             ui.end_row();
 
             ui.label("");
-            ui.checkbox(&mut p.autostart, i.t("settings-autostart"));
+            ui.vertical(|ui| {
+                ui.checkbox(&mut p.autostart, i.t("settings-autostart"));
+                if platform::package().is_some() {
+                    // Store version: Windows owns the switch once the user has touched it there
+                    ui.horizontal_wrapped(|ui| {
+                        ui.weak(i.t("settings-autostart-windows"));
+                        if ui.small_button(i.t("settings-autostart-open")).clicked() {
+                            platform::open_startup_settings();
+                        }
+                    });
+                }
+            });
             ui.end_row();
 
             ui.label(i.t("settings-pre-remind"));
@@ -1408,8 +1419,16 @@ impl TaskerApp {
             }
         }
         if old.autostart != self.prefs.autostart {
-            if let Err(e) = platform::set_autostart(self.prefs.autostart) {
-                self.status_line = Some(self.i.ta("settings-error", &[("msg", e.into())]));
+            match platform::set_autostart(self.prefs.autostart) {
+                Ok(()) => {}
+                Err(e) if e == platform::AUTOSTART_BLOCKED => {
+                    self.status_line = Some(self.i.t("settings-autostart-blocked"));
+                    self.prefs.autostart = false;
+                    if let Some(repo) = self.repo.as_mut() {
+                        self.prefs.save(repo);
+                    }
+                }
+                Err(e) => self.status_line = Some(self.i.ta("settings-error", &[("msg", e.into())])),
             }
         }
         if old.lang() != self.prefs.lang() {
