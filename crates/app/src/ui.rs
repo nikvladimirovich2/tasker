@@ -668,8 +668,11 @@ impl TaskerApp {
     }
 
     fn update_title(&mut self, ctx: &egui::Context) {
-        let title =
-            if self.overdue > 0 { format!("Tasker — {}", self.i.tn("overdue-count", self.overdue as i64)) } else { "Tasker".to_string() };
+        let title = if self.overdue > 0 {
+            format!("{} — {}", platform::app_name(), self.i.tn("overdue-count", self.overdue as i64))
+        } else {
+            platform::app_name().to_string()
+        };
         if title != self.title {
             ctx.send_viewport_cmd(ViewportCommand::Title(title.clone()));
             self.title = title;
@@ -1297,7 +1300,18 @@ impl TaskerApp {
             ui.end_row();
 
             ui.label("");
-            ui.checkbox(&mut p.autostart, i.t("settings-autostart"));
+            ui.vertical(|ui| {
+                ui.checkbox(&mut p.autostart, i.t("settings-autostart"));
+                if platform::package().is_some() {
+                    // Store version: Windows owns the switch once the user has touched it there
+                    ui.horizontal_wrapped(|ui| {
+                        ui.weak(i.t("settings-autostart-windows"));
+                        if ui.small_button(i.t("settings-autostart-open")).clicked() {
+                            platform::open_startup_settings();
+                        }
+                    });
+                }
+            });
             ui.end_row();
 
             ui.label(i.t("settings-pre-remind"));
@@ -1391,7 +1405,7 @@ impl TaskerApp {
             ui.label(s);
         }
         ui.add_space(12.0);
-        ui.weak(format!("Tasker {} · GPL-3.0-or-later · {}", env!("CARGO_PKG_VERSION"), self.paths.db.display()));
+        ui.weak(format!("{} {} · GPL-3.0-or-later · {}", platform::app_name(), env!("CARGO_PKG_VERSION"), self.paths.db.display()));
 
         if p != self.prefs {
             self.apply_prefs(p);
@@ -1408,8 +1422,16 @@ impl TaskerApp {
             }
         }
         if old.autostart != self.prefs.autostart {
-            if let Err(e) = platform::set_autostart(self.prefs.autostart) {
-                self.status_line = Some(self.i.ta("settings-error", &[("msg", e.into())]));
+            match platform::set_autostart(self.prefs.autostart) {
+                Ok(()) => {}
+                Err(e) if e == platform::AUTOSTART_BLOCKED => {
+                    self.status_line = Some(self.i.t("settings-autostart-blocked"));
+                    self.prefs.autostart = false;
+                    if let Some(repo) = self.repo.as_mut() {
+                        self.prefs.save(repo);
+                    }
+                }
+                Err(e) => self.status_line = Some(self.i.ta("settings-error", &[("msg", e.into())])),
             }
         }
         if old.lang() != self.prefs.lang() {

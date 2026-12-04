@@ -31,6 +31,7 @@ Download a package from [Releases](../../releases):
 | System | Package |
 |---|---|
 | Windows 10/11 (x64) | `Tasker-<version>-setup.exe` (per-user, no admin rights) or `…-windows-x64-portable.zip` |
+| Windows 10 1809+ / 11 | **Microsoft Store** as *Tasks schedule* (coming soon; how it is published: [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md)) |
 | Debian / Ubuntu 22.04+ | `sudo apt install ./tasker_<version>_amd64.deb` |
 | Fedora / openSUSE | `sudo dnf install ./tasker-<version>-1.x86_64.rpm` |
 | Any Linux x86_64 | `Tasker-<version>-x86_64.AppImage` (make it executable) or `.tar.gz` |
@@ -77,7 +78,7 @@ Layout:
 - `crates/core` — domain model, SQLite repository and migrations, RRULE, notification schedule, quick-add parser. No GUI or OS dependencies; fully unit-tested.
 - `crates/app` — egui GUI, scheduler thread, tray, notifications, autostart, hotkey, IPC; OS-specific code in `platform::{windows,linux}`.
 - `locales/*.ftl` — UI strings ([Fluent](https://projectfluent.org/)). `sr-Cyrl.ftl` is generated from `sr-Latn.ftl` by `python tools/gen_sr_cyrl.py`.
-- `packaging/` — icons, `.desktop` file, Inno Setup script, AppImage `AppRun`.
+- `packaging/` — icons, `.desktop` file, Inno Setup script, AppImage `AppRun`, MSIX manifest and build script for the Microsoft Store (`packaging/msix`).
 - `docs/` — design decisions (ADR), spec status, manual test checklist, roadmap (in Russian).
 
 Developer flags: `tasker --lang zh --screenshot out.png [--view settings|editor|reminder]` opens the window with demo tasks in an empty data folder, saves a screenshot and quits — CI uses it on both platforms.

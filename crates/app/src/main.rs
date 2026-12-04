@@ -8,7 +8,8 @@
 //!   tasker --show          show the running instance's window
 //!   tasker --version
 //! Developer flags: --screenshot <file.png> [--view today|upcoming|background|onhold|done|settings|reminder|editor]
-//!   [--lang en|ru|sr|sr-cyrl|zh] [--demo], --write-icons <dir>
+//!   [--lang en|ru|sr|sr-cyrl|zh] [--demo] [--size 1920x1080] [--zoom 1.5], --write-icons <dir>,
+//!   --diag <file> (packaging facts: MSIX package, startup task)
 
 mod fmt;
 mod fonts;
@@ -55,6 +56,10 @@ struct Args {
     demo: bool,
     reminder_shot: bool,
     select_first: bool,
+    /// Window inner size in pixels (store screenshots: 1920x1080).
+    size: Option<[f32; 2]>,
+    /// UI zoom on top of the display scale (store screenshots: 1.5 = 1280x720 points in 1920x1080 px).
+    zoom: Option<f32>,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -68,6 +73,8 @@ fn parse_args() -> Result<Args, String> {
         demo: false,
         reminder_shot: false,
         select_first: false,
+        size: None,
+        zoom: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -78,6 +85,18 @@ fn parse_args() -> Result<Args, String> {
             "--screenshot" => a.screenshot = Some(it.next().ok_or("--screenshot needs a path")?.into()),
             "--lang" => a.lang = Some(it.next().ok_or("--lang needs a value")?),
             "--demo" => a.demo = true,
+            "--size" => {
+                let v = it.next().ok_or("--size needs WxH")?;
+                let (w, h) = v.split_once('x').ok_or("--size needs WxH")?;
+                a.size = Some([w.parse().map_err(|_| "bad --size")?, h.parse().map_err(|_| "bad --size")?]);
+            }
+            "--zoom" => a.zoom = Some(it.next().ok_or("--zoom needs a factor")?.parse().map_err(|_| "bad --zoom")?),
+            "--diag" => {
+                let file = it.next().ok_or("--diag needs a file")?;
+                let text = format!("{}data={}\n", platform::diag(), paths::Paths::detect().data.display());
+                std::fs::write(&file, text).map_err(|e| e.to_string())?;
+                std::process::exit(0);
+            }
             "--view" => {
                 let v = it.next();
                 if v.as_deref() == Some("reminder") {
@@ -244,7 +263,7 @@ fn main() {
                 }
             }
         }
-        Ok(ipc::Bind::Primary) => {}
+        Ok(ipc::Bind::Primary) => paths::adopt_installer_data(&paths),
         Err(e) => tracing::warn!("single-instance socket unavailable: {e}"),
     }
     if args.show && args.add.is_none() && args.screenshot.is_none() {
@@ -268,11 +287,11 @@ fn main() {
         seed_demo(&paths, lang);
     }
 
-    let start_hidden = args.minimized && args.screenshot.is_none();
+    let start_hidden = (args.minimized || platform::launched_at_logon()) && args.screenshot.is_none();
     let viewport = eframe::egui::ViewportBuilder::default()
-        .with_title("Tasker")
+        .with_title(platform::app_name())
         .with_app_id("tasker")
-        .with_inner_size([1000.0, 640.0])
+        .with_inner_size(args.size.unwrap_or([1000.0, 640.0]))
         .with_min_inner_size([420.0, 200.0])
         .with_visible(!start_hidden)
         .with_icon(eframe::egui::IconData { rgba: icon::rgba(64, false), width: 64, height: 64 });
@@ -288,7 +307,17 @@ fn main() {
         select_first: args.select_first,
     };
     tracing::info!("starting the window (hidden: {start_hidden})");
-    let result = eframe::run_native("Tasker", options, Box::new(move |cc| Ok(Box::new(ui::TaskerApp::new(cc, boot)))));
+    let zoom = args.zoom;
+    let result = eframe::run_native(
+        "Tasker",
+        options,
+        Box::new(move |cc| {
+            if let Some(z) = zoom {
+                cc.egui_ctx.set_zoom_factor(z);
+            }
+            Ok(Box::new(ui::TaskerApp::new(cc, boot)))
+        }),
+    );
     tracing::info!("event loop finished: {result:?}");
     if let Err(e) = result {
         tracing::error!("eframe: {e}");
@@ -313,7 +342,7 @@ fn startup_error(err: &str) {
         eprintln!("{text}");
         return;
     }
-    message_box(&i.t("app-title"), &text);
+    message_box(platform::app_name(), &text);
 }
 
 #[cfg(windows)]

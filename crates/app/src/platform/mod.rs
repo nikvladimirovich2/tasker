@@ -31,7 +31,8 @@ pub struct TrayTexts {
 
 impl TrayTexts {
     pub fn new(i18n: &I18n, overdue: usize) -> TrayTexts {
-        let tooltip = if overdue > 0 { format!("Tasker — {}", i18n.tn("overdue-count", overdue as i64)) } else { "Tasker".to_string() };
+        let name = app_name();
+        let tooltip = if overdue > 0 { format!("{name} — {}", i18n.tn("overdue-count", overdue as i64)) } else { name.to_string() };
         TrayTexts { show: i18n.t("tray-show"), add: i18n.t("tray-add"), quit: i18n.t("tray-quit"), tooltip, overdue: overdue > 0 }
     }
 }
@@ -149,7 +150,71 @@ pub fn hotkeys_supported() -> bool {
     !wayland && std::env::var_os("DISPLAY").is_some()
 }
 
+/// Product name shown in the window title and the tray: the Store version is listed as
+/// "Tasks schedule" (the name "Tasker" is taken in the Microsoft Store), the rest stays "Tasker".
+pub fn app_name() -> &'static str {
+    if package().is_some() {
+        "Tasks schedule"
+    } else {
+        "Tasker"
+    }
+}
+
+/// `set_autostart` error: the user switched Tasker off in Windows' startup apps (Store version).
+pub const AUTOSTART_BLOCKED: &str = "autostart-blocked-by-user";
+
+/// Package family name when running from the MSIX package (Microsoft Store version).
+pub fn package() -> Option<&'static str> {
+    #[cfg(windows)]
+    {
+        imp::package_family_name()
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
+/// Started automatically at sign-in in a way that cannot pass `--minimized` (MSIX startup task).
+pub fn launched_at_logon() -> bool {
+    #[cfg(windows)]
+    {
+        package().is_some() && imp::launched_by_startup_task()
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+/// Windows Settings → Apps → Startup (where the user controls the Store version's autostart).
+pub fn open_startup_settings() {
+    let _ = std::process::Command::new("explorer").arg("ms-settings:startupapps").spawn();
+}
+
+/// `tasker --diag <file>`: packaging facts for CI and bug reports.
+pub fn diag() -> String {
+    let mut out = format!("version={}\npackage={}\n", env!("CARGO_PKG_VERSION"), package().unwrap_or("-"));
+    #[cfg(windows)]
+    if package().is_some() {
+        out +=
+            &format!("startup_task_state={}\n", imp::startup_task_state().map(|s| s.to_string()).unwrap_or_else(|e| format!("error {e}")));
+        out += &format!("launched_at_logon={}\n", launched_at_logon());
+        // CI: switch the startup task on and off again, as the Settings checkbox does
+        if std::env::var_os("TASKER_DIAG_AUTOSTART").is_some() {
+            let state = || imp::startup_task_state().map(|s| s.to_string()).unwrap_or_else(|e| format!("error {e}"));
+            out += &format!("autostart_on={:?} state={}\n", set_autostart(true), state());
+            out += &format!("autostart_off={:?} state={}\n", set_autostart(false), state());
+        }
+    }
+    out
+}
+
 pub fn set_autostart(enable: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    if package().is_some() {
+        return imp::set_startup_task(enable);
+    }
     let exe = std::env::var("APPIMAGE").ok().map(std::path::PathBuf::from).or_else(|| std::env::current_exe().ok()).ok_or("no exe path")?;
     let exe = exe.to_string_lossy().to_string();
     let al = auto_launch::AutoLaunchBuilder::new()

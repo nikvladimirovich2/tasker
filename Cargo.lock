@@ -3108,7 +3108,7 @@ dependencies = [
 
 [[package]]
 name = "tasker"
-version = "1.0.0"
+version = "1.0.2"
 dependencies = [
  "arboard",
  "auto-launch",
@@ -3131,12 +3131,14 @@ dependencies = [
  "tracing-subscriber",
  "tray-icon",
  "unic-langid",
+ "windows",
+ "windows-sys 0.61.2",
  "winresource",
 ]
 
 [[package]]
 name = "tasker-core"
-version = "1.0.0"
+version = "1.0.2"
 dependencies = [
  "chrono",
  "chrono-tz",

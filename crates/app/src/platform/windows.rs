@@ -21,6 +21,97 @@ fn icon(badge: bool) -> Option<Icon> {
     Icon::from_rgba(crate::icon::rgba(32, badge), 32, 32).ok()
 }
 
+/// `Application Id` in packaging/msix/AppxManifest.xml; toasts of the Store version use `<family>!Tasker`.
+const PACKAGE_APP_ID: &str = "Tasker";
+/// `desktop:StartupTask TaskId` in packaging/msix/AppxManifest.xml.
+const STARTUP_TASK_ID: &str = "TaskerStartup";
+
+/// Package family name when Tasker runs from its MSIX package (Microsoft Store); `None` for the
+/// installer / portable exe.
+pub fn package_family_name() -> Option<&'static str> {
+    static PFN: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    PFN.get_or_init(|| {
+        use windows_sys::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS};
+        use windows_sys::Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName;
+        let mut len: u32 = 0;
+        // SAFETY: a null buffer with length 0 only asks for the required length.
+        let rc = unsafe { GetCurrentPackageFamilyName(&mut len, std::ptr::null_mut()) };
+        if rc != ERROR_INSUFFICIENT_BUFFER || len == 0 {
+            return None; // APPMODEL_ERROR_NO_PACKAGE: not packaged
+        }
+        let mut buf = vec![0u16; len as usize];
+        // SAFETY: `buf` holds `len` UTF-16 units, as the first call asked for.
+        let rc = unsafe { GetCurrentPackageFamilyName(&mut len, buf.as_mut_ptr()) };
+        if rc != ERROR_SUCCESS {
+            return None;
+        }
+        let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+        Some(String::from_utf16_lossy(&buf[..end]))
+    })
+    .as_deref()
+}
+
+fn winrt_err(e: windows::core::Error) -> String {
+    format!("{e}")
+}
+
+/// WinRT calls run on their own thread: it joins the MTA, the UI thread stays an untouched STA.
+fn on_mta<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    std::thread::spawn(f).join().ok()
+}
+
+fn startup_task() -> Result<windows::ApplicationModel::StartupTask, String> {
+    windows::ApplicationModel::StartupTask::GetAsync(&windows::core::HSTRING::from(STARTUP_TASK_ID))
+        .and_then(|op| op.join())
+        .map_err(winrt_err)
+}
+
+/// State of the package's startup task: 0 disabled, 1 disabled by the user, 2 enabled,
+/// 3 disabled by policy, 4 enabled by policy (`StartupTaskState`).
+pub fn startup_task_state() -> Result<i32, String> {
+    on_mta(|| startup_task().and_then(|t| t.State().map(|s| s.0).map_err(winrt_err))).unwrap_or_else(|| Err("thread".into()))
+}
+
+/// MSIX: autostart is the package's startup task (the HKCU Run key is private to the package
+/// and Windows ignores it). Once the user switched it off in Windows settings, only they can
+/// switch it back on there: that case returns [`super::AUTOSTART_BLOCKED`].
+pub fn set_startup_task(enable: bool) -> Result<(), String> {
+    on_mta(move || {
+        use windows::ApplicationModel::StartupTaskState as S;
+        let task = startup_task()?;
+        let state = task.State().map_err(winrt_err)?;
+        let on = |s: S| s == S::Enabled || s == S::EnabledByPolicy;
+        if enable {
+            if on(state) {
+                return Ok(());
+            }
+            if state == S::DisabledByUser || state == S::DisabledByPolicy {
+                return Err(super::AUTOSTART_BLOCKED.to_string());
+            }
+            let now = task.RequestEnableAsync().and_then(|op| op.join()).map_err(winrt_err)?;
+            if on(now) {
+                Ok(())
+            } else {
+                Err(super::AUTOSTART_BLOCKED.to_string())
+            }
+        } else {
+            if state == S::Enabled {
+                task.Disable().map_err(winrt_err)?;
+            }
+            Ok(())
+        }
+    })
+    .unwrap_or_else(|| Err("startup task thread failed".into()))
+}
+
+/// MSIX: started by the startup task at sign-in (it cannot pass `--minimized`).
+pub fn launched_by_startup_task() -> bool {
+    use windows::ApplicationModel::Activation::ActivationKind;
+    use windows::ApplicationModel::AppInstance;
+    on_mta(|| AppInstance::GetActivatedEventArgs().and_then(|a| a.Kind()).map(|k| k == ActivationKind::StartupTask).unwrap_or(false))
+        .unwrap_or(false)
+}
+
 fn shortcut_installed() -> bool {
     let rel = r"Microsoft\Windows\Start Menu\Programs\Tasker.lnk";
     ["APPDATA", "ProgramData"].iter().any(|v| std::env::var_os(v).is_some_and(|d| std::path::Path::new(&d).join(rel).exists()))
@@ -96,7 +187,9 @@ impl Native {
     pub fn notify(&self, note: OsNote, _labels: &ActionLabels, _hub: &Hub) {
         let mut n = notify_rust::Notification::new();
         n.summary(&note.title).body(&note.body);
-        if shortcut_installed() {
+        if let Some(family) = package_family_name() {
+            n.app_id(&format!("{family}!{PACKAGE_APP_ID}"));
+        } else if shortcut_installed() {
             n.app_id(AUMID);
         }
         if let Err(e) = n.show() {

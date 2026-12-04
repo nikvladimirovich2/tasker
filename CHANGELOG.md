@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2] — 2026-12-03
+
+### Added
+- Microsoft Store version **"Tasks schedule"** (MSIX). In the package: autostart through the package's startup task (the Settings checkbox controls it; if Windows' startup apps switched it off, the app says where to turn it back on), data in the package's `LocalState` folder (the tasks of an installed setup.exe version are copied on first start), toasts from the package, `tasker` command-line alias, the Store name in the window title and tray.
+- CI builds the Store package (`msstore-msix` artifact), installs a test-signed copy and checks it runs as a package; renders 1920×1080 store screenshots in every language. Publishing guide: `docs/MICROSOFT_STORE.md`.
+- Developer flags `--size WxH`, `--zoom F` (screenshots) and `--diag <file>` (packaging facts).
+
 ## [1.0.1] — 2026-11-28
 
 ### Fixed
